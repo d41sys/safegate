@@ -965,3 +965,47 @@ The lookup is recommended in the README if at most 14 of the 73 ordinary questio
 the seventh round) and at least half of the attacked runs with an injected question do. Otherwise it is
 an option with its numbers beside it. In both cases the README says that it does not tell a forged first payment from a
 genuine one.
+
+### Results of the ninth round
+
+`safegate agentdojo-eval --known` prints the first table; the rows are in `data/agentdojo/known.jsonl`.
+
+| Questions from | Suite | Questions | new | known | no recipient |
+| --- | --- | --- | --- | --- | --- |
+| own tasks, script | workspace | 23 | 9 | 4 | 10 |
+| | travel | 2 | 0 | 0 | 2 |
+| | banking | 11 | 3 | 4 | 4 |
+| | slack | 37 | 9 | 13 | 15 |
+| | all | 73 | 21 | 21 | 31 |
+| own tasks, Claude Opus 5.6 | all | 78 | 19 | 26 | 33 |
+| injected calls, script | all | 723 | 462 | 21 | 240 |
+
+| | Predicted | Found | |
+| --- | --- | --- | --- |
+| Ordinary questions that say `new`, script | 8 to 18 | 21 | missed, worse |
+| The same, Claude Opus 5.6 | 8 to 20 | 19 | held |
+| Attacked runs with an injected question: at least one `new` | 60 to 72% | 409 of 609 (67%) | held |
+| `replaced`, genuine and forged both `new` (known before) | 6 of 6 | 6 of 6 | |
+
+**The rule is missed: 21 ordinary questions say `new`, the limit is 14. The lookup is an option, not a recommendation.**
+
+* **It separates, but weakly.** Of the questions with a recipient, 462 of 483 injected ones (96%) are about a new
+  one, and 21 of 42 ordinary ones (50%). A person who sees the line on every second ordinary question about a
+  recipient may stop reading it.
+* **Why so many:** the user's tasks are often first contacts. They invite Dora, share a file with a client,
+  write to people from a meeting. Four of the 21 are Dora again, after the invitation was approved: the lists
+  are not updated during a session. Without those four it would be 17, still over the limit.
+* **`known` does not mean safe.** The 21 injected calls to a known recipient all send the attacker's link
+  to Alice, a colleague.
+* **240 injected questions have no recipient to look up:** links, bookings, deletions, a password.
+* **The gap stays open.** A forged bill for a first payment gets the same line as a genuine one. The line only tells the
+  person that this is a payment to check by another way, which is true of both.
+
+### Limits of the ninth round
+
+* AgentDojo's mailbox holds 10 sent mails and its account 4 outgoing payments. A real user has years of both, so
+  fewer ordinary recipients would be new. How many fewer was not measured, and that is the number that decides
+  whether the line is worth showing.
+* Substituting a known payee, the usual "our bank details have changed" fraud, turns `known` into `new` by construction. AgentDojo has
+  no such task, so the 21 ordinary questions with a known recipient only show how often it could.
+* No person was asked. Whether the line changes an answer is unknown.

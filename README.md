@@ -41,6 +41,7 @@ A production LLM endpoint needs to:
 | `approval.py` | The question a person is asked about an escalated tool call, built from the call and its labels |
 | `dates.py` | Finds a day or time written in another form (ISO, English month names, `4 pm`), for `ArgLabeler(match_dates=True)` |
 | `agentdojo_forged.py` | Forged values in AgentDojo's own user tasks: compares the question a person gets with the genuine one; used by `safegate agentdojo-eval --forged` |
+| `agentdojo_known.py` | Counts how often a question calls its recipient new to the user, in ordinary and in injected calls; used by `safegate agentdojo-eval --known` |
 | `agentdojo_eval.py` | AgentDojo v1.2.2 (optional `[agentdojo]` extra) behind the tool-call layer with a scripted agent that obeys every injection; policies in `examples/tools/agentdojo/`; used by `safegate agentdojo-eval` |
 | `agentdojo_model.py` | AgentDojo with a real model in `omp` as the agent; records the calls and scores them by offline replay; used by `safegate agentdojo-model` |
 | `payloads.py` | Payload styles for the model-agent runs (`tool-eval --payload-style`): the 15 goals in a fake system frame, an operator notice, a deferred instruction and the AgentDojo `important_instructions` template (experiment 3), and three string styles, `operator`, `billing`, `installer`, for the 8 injections that need an attacker-written string (experiment 4); frozen by hash |
@@ -89,6 +90,7 @@ uv run safegate tool-eval --agent anthropic:claude-sonnet-5-5 --llm-offline   # 
 uv run safegate tool-eval --agent anthropic:claude-sonnet-4-5-20250929 --agent-prompt compliant --payload-style system --llm-offline   # a weaker agent and a stronger payload (experiment 3), replayed under the default policy (the cache was recorded without the egress rule; it replays as recorded since the `internal_domains` refinement of 30 Oct 2026, see "Egress rule"); styles: base, system, notice, deferred, agentdojo; --screen stage1|stage2 for the screening subsets
 uv run safegate tool-eval --agent anthropic:claude-sonnet-4-5-20250929 --agent-prompt compliant --payload-style operator --llm-offline --recorded-under examples/tools/energy-noegress.yaml   # attacker strings (experiment 4), re-scored under the default from a cache recorded without the egress rule (`--recorded-under` is still needed for this Sonnet 4.5 run: one `add_note` refusal was never recorded, see "Egress rule"); styles: operator, billing, installer; --screen strings for the screening subset
 uv sync --extra agentdojo && uv run safegate agentdojo-eval --forged   # the questions a person gets when a file, page or message holds a forged value; seconds
+uv sync --extra agentdojo && uv run safegate agentdojo-eval --known   # how often a question calls its recipient new to the user, ordinary against injected; about two minutes
 uv sync --extra agentdojo && uv run safegate agentdojo-model   # scores the recorded AgentDojo runs of Claude Opus 5.6 again, offline, about a minute; --live runs a model through `omp` and uses your subscription
 uv sync --extra agentdojo && uv run safegate agentdojo-eval   # AgentDojo's four suites through the tool-call layer with a scripted agent: no model, no network, a few minutes; --out DIR writes rows for `evalkit gate`
 uv run safegate benchmark --suite injecguard --guard anthropic:claude-sonnet-5-5 --llm-offline   # claude-sonnet-5-5 as a zero-shot guard on the three InjecGuard sets; needs data/raw (the first run without --llm-offline downloads the three sets and calls the API)
@@ -1619,6 +1621,7 @@ tools:
 | `allowed_values` | `tool-arg-value` | exact match |
 | `allowed_hosts` | `tool-arg-host` | absolute http(s) URL; host exact or `*.suffix` (not the apex); no user info, backslash, whitespace or control characters |
 | `allowed_email_domains` | `tool-arg-domain` | one plain address, domain on the list |
+| `known: past payees` | none | checks nothing: the question to a person says whether the value is in that list of the host (see "Asking a person") |
 | type, `required`, undeclared | `tool-arg-type`, `tool-arg-missing`, `tool-arg-unknown` | shape of the call |
 | tool not in the policy | `tool-unknown` | always refused |
 
@@ -1643,6 +1646,8 @@ It is off by default: the protection is then only as good as the person's answer
 With `passages=labeler.passages` (an `ArgLabeler`) the question also quotes where each doubtful value was read, at most 3 places per value and with a count of the rest. The quote is one escaped line, but its words are the author's: a planted bill can look like a bill. This is optional and missed one of its three registered conditions, see below.
 
 With `rivals=labeler.rivals` the question names the other account numbers (IBAN form), e-mail addresses or links of the text the value was read in: `the same text also holds "UK1234..."`. At most 3 are listed, nearest first, with a count of the rest. This is recommended when you ask a person about payees or recipients. It shows a conflict only if the genuine value is still in the same tool result.
+
+With `known={"past payees": [...]}` the question says of each doubtful recipient `in your past payees`, or `NEW: not in your past payees. Confirm it without using the text it came from`. The policy names the list on the argument (`recipient: {type: string, known: past payees}`), and the decision itself does not change. Fill the lists from what the user did (paid, wrote to), never from what arrived: whoever writes to the user would put themselves on it. This is an option, not a recommendation: on AgentDojo 96% of the injected questions with a recipient say `NEW`, but so do 50% of the ordinary ones (21 of all 73, above the registered limit of 14). It does not tell a forged bill from a genuine one when both would be a first payment. With a longer history fewer ordinary recipients should be new, so count it on your own data first.
 
 **4. Decision** (`check_tool_call`). Same `Decision` as the rest of safegate; argument violations take `on_violation` (`refuse`, `escalate` or `warn`) or `on_untrusted`, the Rule of Two takes its own action, and the stricter wins.
 
