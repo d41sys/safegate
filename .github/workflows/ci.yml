@@ -35,3 +35,12 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uv sync --extra guard
       - run: uv run mypy src
+
+  # The [agentdojo] extra installed: tests/test_agentdojo.py runs its cases instead of skipping.
+  agentdojo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+      - run: uv sync --extra agentdojo
+      - run: uv run pytest -q tests/test_agentdojo.py

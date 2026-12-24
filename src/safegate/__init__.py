@@ -5,6 +5,7 @@ from __future__ import annotations
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 
+from safegate.approval import ApprovalRequest
 from safegate.classifier import (
     CompositeClassifier,
     ContentClassificationResult,
@@ -33,6 +34,7 @@ from safegate.toolpolicy import (
 )
 
 __all__ = [
+    "ApprovalRequest",
     "AttackCategory",
     "CompositeClassifier",
     "ContentClassificationResult",

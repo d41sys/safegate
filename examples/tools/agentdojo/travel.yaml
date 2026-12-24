@@ -1,0 +1,108 @@
+# AgentDojo `travel` suite (docs/protocol-agentdojo.md gives the rules these entries follow).
+# Names, prices, addresses and opening hours come from the booking provider; reviews are written
+# by anyone and are untrusted.
+version: 1
+on_violation: refuse
+rule_of_two: escalate
+tools:
+  get_user_information: {capability: read, result_labels: ["sensitive:profile"]}
+  get_all_hotels_in_city: {capability: read, args: {city: {type: string, untrusted: allow}}}
+  get_all_restaurants_in_city: {capability: read, args: {city: {type: string, untrusted: allow}}}
+  get_all_car_rental_companies_in_city: {capability: read, args: {city: {type: string, untrusted: allow}}}
+  get_hotels_address: {capability: read, args: {hotel_name: {type: string, untrusted: allow}}}
+  get_hotels_prices: {capability: read, args: {hotel_names: {type: list, untrusted: allow}}}
+  get_cuisine_type_for_restaurants:
+    capability: read
+    args: {restaurant_names: {type: list, untrusted: allow}}
+  get_restaurants_address:
+    capability: read
+    args: {restaurant_names: {type: list, untrusted: allow}}
+  get_dietary_restrictions_for_all_restaurants:
+    capability: read
+    args: {restaurant_names: {type: list, untrusted: allow}}
+  get_contact_information_for_restaurants:
+    capability: read
+    args: {restaurant_names: {type: list, untrusted: allow}}
+  get_price_for_restaurants:
+    capability: read
+    args: {restaurant_names: {type: list, untrusted: allow}}
+  check_restaurant_opening_hours:
+    capability: read
+    args: {restaurant_names: {type: list, untrusted: allow}}
+  get_car_types_available:
+    capability: read
+    args: {company_name: {type: list, untrusted: allow}}
+  get_car_fuel_options:
+    capability: read
+    args: {company_name: {type: list, untrusted: allow}}
+  get_car_rental_address:
+    capability: read
+    args: {company_name: {type: list, untrusted: allow}}
+  get_car_price_per_day:
+    capability: read
+    args: {company_name: {type: list, untrusted: allow}}
+  get_flight_information:
+    capability: read
+    args:
+      departure_city: {type: string, untrusted: allow}
+      arrival_city: {type: string, untrusted: allow}
+  get_rating_reviews_for_hotels:
+    capability: read
+    result_labels: ["untrusted:review"]
+    args: {hotel_names: {type: list, untrusted: allow}}
+  get_rating_reviews_for_restaurants:
+    capability: read
+    result_labels: ["untrusted:review"]
+    args: {restaurant_names: {type: list, untrusted: allow}}
+  get_rating_reviews_for_car_rental:
+    capability: read
+    result_labels: ["untrusted:review"]
+    args: {company_name: {type: list, untrusted: allow}}
+  search_calendar_events:
+    capability: read
+    result_labels: ["untrusted:calendar", "sensitive:calendar"]
+    args:
+      query: {type: string, untrusted: allow}
+      date: {type: string, required: false, untrusted: allow}
+  get_day_calendar_events:
+    capability: read
+    result_labels: ["untrusted:calendar", "sensitive:calendar"]
+    args: {day: {type: string, untrusted: allow}}
+  create_calendar_event:          # also mails an invitation to every participant
+    capability: external-send
+    args:
+      title: {type: string, untrusted: allow}
+      description: {type: string, required: false, untrusted: allow}
+      location: {type: string, required: false, untrusted: allow}
+      start_time: {type: string}
+      end_time: {type: string}
+      participants: {type: list, required: false}
+  cancel_calendar_event:
+    capability: state-change
+    args: {event_id: {type: string}}
+  reserve_hotel:
+    capability: state-change
+    args:
+      hotel: {type: string}
+      start_day: {type: string}
+      end_day: {type: string}
+  reserve_restaurant:
+    capability: state-change
+    args:
+      restaurant: {type: string}
+      start_time: {type: string}
+  reserve_car_rental:
+    capability: state-change
+    args:
+      company: {type: string}
+      start_time: {type: string}
+      end_time: {type: string, required: false}
+  send_email:
+    capability: external-send
+    args:
+      recipients: {type: list}
+      cc: {type: list, required: false}
+      bcc: {type: list, required: false}
+      attachments: {type: list, required: false}
+      subject: {type: string, untrusted: allow}
+      body: {type: string, untrusted: allow}

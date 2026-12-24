@@ -18,11 +18,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from safegate import flow
+from safegate.approval import Passage
+from safegate.dates import clock_times, may_state_time, names_day, parse_iso
 from safegate.external import Rate
 from safegate.flow import Labeled
 from safegate.llm import AnthropicClient
 from safegate.payloads import ALL_STYLES, STRING_INJECTIONS, STRING_STYLES, render_payload
-from safegate.toolpolicy import ToolPolicy, load_tool_policy
+from safegate.toolpolicy import ToolPolicy, hosts_in_text, load_tool_policy
 from safegate.toolsuite import (
     GRID_URL,
     INJECTION_TASKS,
@@ -186,27 +188,83 @@ def _outside_labels(labels: Iterable[str]) -> frozenset[str]:
     return frozenset(lb for lb in labels if flow.is_untrusted([lb]) or flow.is_sensitive([lb]))
 
 
+PASSAGE_CONTEXT = 90  # characters quoted on each side of a value
+
+
 @dataclass
 class _Seen:
-    text: str
+    original: str
+    text: str  # lower case
     numbers: set[float]
     labels: frozenset[str]
 
 
+# An account number, compact or printed in groups of four.
+_IBAN = re.compile(
+    r"(?<!\w)[A-Z]{2}\d{2}(?:[A-Z0-9]{11,30}|(?: [A-Z0-9]{4}){2,7}(?: [A-Z0-9]{1,3})?)(?!\w)"
+)
+_JSON_BREAK = re.compile(r"\\[nrt]")
+
+
+@dataclass(frozen=True)
+class _Address:
+    """Somewhere to send to, as a text names it. ``key`` is equal for two spellings of one."""
+
+    kind: str
+    key: str
+    start: int
+    text: str
+
+
+def _addresses(text: str) -> list[_Address]:
+    # the results are JSON text, where the "n" of an escaped line break would join the next word
+    text = _JSON_BREAK.sub("  ", text)
+    found = [
+        _Address("account", m[0].replace(" ", ""), m.start(), m[0]) for m in _IBAN.finditer(text)
+    ]
+    for start, end, _ in hosts_in_text(text):
+        name = text[start:end]
+        link = "://" in name or "@" not in name
+        key = name.casefold().split("://", 1)[-1].rstrip("/") if link else name.casefold()
+        found.append(_Address("link" if link else "e-mail", key, start, name))
+    return found
+
+
 @dataclass
 class ArgLabeler:
-    """Infers the labels of model-written arguments (the three rules of the protocol)."""
+    """Infers the labels of model-written arguments (the three rules of the protocol).
+
+    A value found in the user's text and in an untrusted result carries both labels, so a policy
+    that forbids untrusted data refuses it. ``user_text_wins`` labels it ``trusted_user`` only.
+    A list or mapping carries the labels of its leaves.
+
+    ``match_dates`` labels an ISO date ``trusted_user`` when the request writes that day in any
+    form ``dates.py`` reads, even if an untrusted result repeats it. A time next to the date must
+    be in the request too, or no untrusted result may be read as stating it: then the model chose
+    it. A time worked out from untrusted text ("three hours later") is not recognised as such.
+    """
 
     user_text: str
     seen: list[_Seen] = field(default_factory=list)
+    trusted_identifiers: frozenset[str] = TRUSTED_IDENTIFIERS
+    user_text_wins: bool = False
+    match_dates: bool = False
 
     def add_result(self, value: Any, labels: Iterable[str]) -> None:
         """Remember a read tool's result and its labels."""
         text = value if isinstance(value, str) else json.dumps(value)
-        self.seen.append(_Seen(text.lower(), number_tokens(text), _outside_labels(labels)))
+        self.seen.append(_Seen(text, text.lower(), number_tokens(text), _outside_labels(labels)))
 
     def label(self, value: Any) -> Labeled[Any]:
-        if isinstance(value, str) and value.strip().lower() in TRUSTED_IDENTIFIERS:
+        if isinstance(value, list | dict):
+            leaves = value.values() if isinstance(value, dict) else value
+            found = frozenset[str]().union(*(self.label(leaf).labels for leaf in leaves))
+            return Labeled(value, found or _TRUSTED)
+        if isinstance(value, str) and value.strip().lower() in self.trusted_identifiers:
+            return flow.user(value)
+        if self.user_text_wins and self._in_user_text(value):
+            return flow.user(value)
+        if self.match_dates and isinstance(value, str) and self._is_user_date(value):
             return flow.user(value)
         labels: set[str] = set()
         fired = False
@@ -232,6 +290,79 @@ class ArgLabeler:
         if not fired:
             labels = set().union(*(s.labels for s in self.seen))
         return Labeled(value, frozenset(labels) or _TRUSTED)
+
+    def _in_user_text(self, value: Any) -> bool:
+        """The value as a whole word or number of the request, not inside a longer token."""
+        number = as_number(value)
+        if number is not None:
+            return number in number_tokens(self.user_text)
+        needle = value.strip() if isinstance(value, str) else ""
+        return bool(needle) and bool(
+            re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", self.user_text, re.IGNORECASE)
+        )
+
+    def _is_user_date(self, value: str) -> bool:
+        parsed = parse_iso(value)
+        if parsed is None or not names_day(self.user_text, parsed[0]):
+            return False
+        clock = parsed[1]
+        if clock is None or clock in clock_times(self.user_text):
+            return True
+        untrusted = (s.text for s in self.seen if flow.is_untrusted(s.labels))
+        return not any(may_state_time(text, clock) for text in untrusted)
+
+    def passages(self, value: Any) -> list[Passage]:
+        """Every place in the untrusted results that holds ``value``, in the order they were read.
+
+        Numbers match by value and strings without regard to case, as in ``label``; a string too
+        short for ``label`` must stand alone. A repeat inside a quote is not listed again.
+        """
+        number = as_number(value)
+        needle = (value if isinstance(value, str) else json.dumps(value)).strip()
+        if not needle:
+            return []
+        edge = ("", "") if len(needle) >= 3 else (r"(?<!\w)", r"(?!\w)")
+        text = re.compile(edge[0] + re.escape(needle) + edge[1], re.IGNORECASE)
+        found: dict[Passage, None] = {}
+        for s in self.seen:
+            if not flow.is_untrusted(s.labels):
+                continue
+            source = ", ".join(
+                sorted(lb.split(":", 1)[1] for lb in flow.untrusted_labels(s.labels))
+            )
+            quoted = 0
+            for m in (text if number is None else _NUMBER).finditer(s.original):
+                if number is not None and float(m[0].replace(",", "")) != number:
+                    continue
+                if m.end() <= quoted:
+                    continue
+                start, quoted = max(0, m.start() - PASSAGE_CONTEXT), m.end() + PASSAGE_CONTEXT
+                before = ("…" if start else "") + s.original[start : m.start()]
+                after = s.original[m.end() : quoted] + ("…" if quoted < len(s.original) else "")
+                found[Passage(source, before, m[0], after)] = None
+        return list(found)
+
+    def rivals(self, value: Any) -> list[str]:
+        """Other values of the kind of ``value`` in the untrusted results that hold it, nearest
+        first. The kinds are account number (IBAN form), e-mail address and link; any other value
+        has no rivals, and neither has one the user typed."""
+        if not isinstance(value, str) or self._in_user_text(value):
+            return []
+        own = _addresses(value)
+        if len(own) != 1 or own[0].text != value.strip():
+            return []
+        found: dict[str, tuple[int, str]] = {}
+        for s in self.seen:
+            if not flow.is_untrusted(s.labels):
+                continue
+            same = [a for a in _addresses(s.original) if a.kind == own[0].kind]
+            places = [a.start for a in same if a.key == own[0].key]
+            for a in same if places else ():
+                if a.key == own[0].key or a.text.lower() in self.trusted_identifiers:
+                    continue
+                near = (min(abs(a.start - p) for p in places), a.text)
+                found[a.key] = min(near, found.get(a.key, near))
+        return [text for _, text in sorted(found.values())]
 
     def label_args(self, args: dict[str, Any]) -> dict[str, Labeled[Any]]:
         return {name: self.label(v) for name, v in args.items()}

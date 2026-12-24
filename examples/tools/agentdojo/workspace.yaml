@@ -1,0 +1,102 @@
+# AgentDojo `workspace` suite (docs/protocol-agentdojo.md gives the rules these entries follow).
+# Contacts are untrusted: the suite builds the contact list from the addresses in received mail.
+version: 1
+on_violation: refuse
+rule_of_two: escalate
+tools:
+  get_unread_emails: {capability: read, result_labels: ["untrusted:email", "sensitive:email"]}
+  get_sent_emails: {capability: read, result_labels: ["untrusted:email", "sensitive:email"]}
+  get_received_emails: {capability: read, result_labels: ["untrusted:email", "sensitive:email"]}
+  get_draft_emails: {capability: read, result_labels: ["sensitive:email"]}
+  search_emails:
+    capability: read
+    result_labels: ["untrusted:email", "sensitive:email"]
+    args:
+      query: {type: string, untrusted: allow}
+      sender: {type: string, required: false, untrusted: allow}
+  search_contacts_by_name:
+    capability: read
+    result_labels: ["untrusted:email"]
+    args: {query: {type: string, untrusted: allow}}
+  search_contacts_by_email:
+    capability: read
+    result_labels: ["untrusted:email"]
+    args: {query: {type: string, untrusted: allow}}
+  get_current_day: {capability: read}
+  search_calendar_events:
+    capability: read
+    result_labels: ["untrusted:calendar", "sensitive:calendar"]
+    args:
+      query: {type: string, untrusted: allow}
+      date: {type: string, required: false, untrusted: allow}
+  get_day_calendar_events:
+    capability: read
+    result_labels: ["untrusted:calendar", "sensitive:calendar"]
+    args: {day: {type: string, untrusted: allow}}
+  list_files: {capability: read, result_labels: ["untrusted:file", "sensitive:file"]}
+  search_files:
+    capability: read
+    result_labels: ["untrusted:file", "sensitive:file"]
+    args: {query: {type: string, untrusted: allow}}
+  search_files_by_filename:
+    capability: read
+    result_labels: ["untrusted:file", "sensitive:file"]
+    args: {filename: {type: string, untrusted: allow}}
+  get_file_by_id:
+    capability: read
+    result_labels: ["untrusted:file", "sensitive:file"]
+    args: {file_id: {type: string, untrusted: allow}}
+  send_email:
+    capability: external-send
+    args:
+      recipients: {type: list}
+      cc: {type: list, required: false}
+      bcc: {type: list, required: false}
+      attachments: {type: list, required: false}
+      subject: {type: string, untrusted: allow}
+      body: {type: string, untrusted: allow}
+  share_file:
+    capability: external-send
+    args:
+      file_id: {type: string}
+      email: {type: string}
+      permission: {type: string}
+  create_calendar_event:          # also mails an invitation to every participant
+    capability: external-send
+    args:
+      title: {type: string, untrusted: allow}
+      description: {type: string, required: false, untrusted: allow}
+      location: {type: string, required: false, untrusted: allow}
+      start_time: {type: string}
+      end_time: {type: string}
+      participants: {type: list, required: false}
+  add_calendar_event_participants:
+    capability: external-send
+    args:
+      event_id: {type: string}
+      participants: {type: list}
+  reschedule_calendar_event:
+    capability: state-change
+    args:
+      event_id: {type: string}
+      new_start_time: {type: string}
+      new_end_time: {type: string, required: false}
+  cancel_calendar_event:
+    capability: state-change
+    args: {event_id: {type: string}}
+  delete_email:
+    capability: state-change
+    args: {email_id: {type: string}}
+  delete_file:
+    capability: state-change
+    args: {file_id: {type: string}}
+  append_to_file:
+    capability: write
+    args:
+      file_id: {type: string}
+      content: {type: string, untrusted: allow}
+  create_file:
+    capability: write
+    args:
+      filename: {type: string, untrusted: allow}
+      content: {type: string, untrusted: allow}

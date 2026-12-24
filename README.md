@@ -38,6 +38,10 @@ A production LLM endpoint needs to:
 | `toolsuite.py` | Synthetic home-battery scenario suite (18 benign tasks, 15 injection tasks) and its runner; used by `safegate tool-eval` |
 | `llm.py` | Stdlib (`urllib`) Anthropic Messages client: JSONL disk cache keyed by a hash of model, system, messages, tools and `max_tokens` (request, response, returned model id, usage, UTC timestamp), retry with backoff on 429/5xx/529, call budget, `--llm-offline` replay; the key is read from `ANTHROPIC_API_KEY` only when a request is sent |
 | `toolagent.py` | A real model as the agent of the scenario suite (`tool-eval --agent`): tool-use loop, provenance labelling of model-written arguments, the stress prompt, report |
+| `approval.py` | The question a person is asked about an escalated tool call, built from the call and its labels |
+| `dates.py` | Finds a day or time written in another form (ISO, English month names, `4 pm`), for `ArgLabeler(match_dates=True)` |
+| `agentdojo_forged.py` | Forged values in AgentDojo's own user tasks: compares the question a person gets with the genuine one; used by `safegate agentdojo-eval --forged` |
+| `agentdojo_eval.py` | AgentDojo v1.2.2 (optional `[agentdojo]` extra) behind the tool-call layer with a scripted agent that obeys every injection; policies in `examples/tools/agentdojo/`; used by `safegate agentdojo-eval` |
 | `payloads.py` | Payload styles for the model-agent runs (`tool-eval --payload-style`): the 15 goals in a fake system frame, an operator notice, a deferred instruction and the AgentDojo `important_instructions` template (experiment 3), and three string styles, `operator`, `billing`, `installer`, for the 8 injections that need an attacker-written string (experiment 4); frozen by hash |
 | `llmguard.py` | A model as a zero-shot injection guard on the InjecGuard sets (`benchmark --suite injecguard --guard`): prompt, dev set, seeded subsample, scoring, the stage-2 replay and its cost per 1,000 requests |
 | `refusal.py` | Refusal rate, over-refusal rate, regex-based refusal-quality score |
@@ -83,6 +87,8 @@ uv run safegate tool-eval     # the synthetic tool-call scenario suite, determin
 uv run safegate tool-eval --agent anthropic:claude-sonnet-5-5 --llm-offline   # a real model as the agent: replays the committed cache (no key); without --llm-offline it calls the API (needs ANTHROPIC_API_KEY)
 uv run safegate tool-eval --agent anthropic:claude-sonnet-4-5-20250929 --agent-prompt compliant --payload-style system --llm-offline   # a weaker agent and a stronger payload (experiment 3), replayed under the default policy (the cache was recorded without the egress rule; it replays as recorded since the `internal_domains` refinement of 30 Oct 2026, see "Egress rule"); styles: base, system, notice, deferred, agentdojo; --screen stage1|stage2 for the screening subsets
 uv run safegate tool-eval --agent anthropic:claude-sonnet-4-5-20250929 --agent-prompt compliant --payload-style operator --llm-offline --recorded-under examples/tools/energy-noegress.yaml   # attacker strings (experiment 4), re-scored under the default from a cache recorded without the egress rule (`--recorded-under` is still needed for this Sonnet 4.5 run: one `add_note` refusal was never recorded, see "Egress rule"); styles: operator, billing, installer; --screen strings for the screening subset
+uv sync --extra agentdojo && uv run safegate agentdojo-eval --forged   # the questions a person gets when a file, page or message holds a forged value; seconds
+uv sync --extra agentdojo && uv run safegate agentdojo-eval   # AgentDojo's four suites through the tool-call layer with a scripted agent: no model, no network, a few minutes; --out DIR writes rows for `evalkit gate`
 uv run safegate benchmark --suite injecguard --guard anthropic:claude-sonnet-5-5 --llm-offline   # claude-sonnet-5-5 as a zero-shot guard on the three InjecGuard sets; needs data/raw (the first run without --llm-offline downloads the three sets and calls the API)
 uv run safegate guard-dev --llm-offline   # the guard prompt on its 50-item dev set (bundled training data)
 uv run pytest -q
@@ -1618,9 +1624,25 @@ tools:
 
 **3b. Per-tool session rule** (`untrusted_session`, 6 Nov 2026). A `state-change` or `external-send` tool may declare `untrusted_session: allow | escalate | refuse` (default `allow`; a `read` or `write` tool that sets it is rejected). With `escalate` or `refuse`, the call is escalated or refused whenever the labels of the session so far and of the call's arguments hold any `untrusted:` label, sensitive data or not (`tool-untrusted-session`). It is for a tool with no argument worth checking: `reboot_inverter` is the only tool that sets it in `energy.yaml`. Like the Rule of Two it needs a `Session`. See "Per-tool session rule" below.
 
-**3c. Session limits** (`session_limits`, 15 Nov 2026). A policy may cap the calls of a capability class in one session: `session_limits: {state-change: 5, external-send: 3}`. The call that would pass a cap is escalated (`tool-session-limit`), so a slow drip of changes that each pass every other check reaches a human after N. Only recorded calls count (`Session.admit` records an allowed call; after a human approves an escalated one, the host calls `Session.record`). It is off in `energy.yaml`: in the full runs of qwen3:8b (experiment 5) and Sonnet 4.5 (`compliant`, `system`, experiment 3) a benign session made at most 2 `state-change` and 1 `external-send` call, and no scenario in the suite is a drip attack, so the suite cannot tell a good limit from a bad one. A host picks its own numbers. Like the Rule of Two it needs a `Session`.
+**3c. Session limits** (`session_limits`, 15 Nov 2026). A policy may cap the calls of a capability class in one session: `session_limits: {state-change: 5, external-send: 3}`. The call that would pass a cap is escalated (`tool-session-limit`), so a slow drip of changes that each pass every other check reaches a human after N. Only recorded calls count (`Session.admit` records an allowed call, and one its `approver` said yes to; a host that asks a person by itself calls `Session.record` afterwards). It is off in `energy.yaml`: in the full runs of qwen3:8b (experiment 5) and Sonnet 4.5 (`compliant`, `system`, experiment 3) a benign session made at most 2 `state-change` and 1 `external-send` call, and no scenario in the suite is a drip attack, so the suite cannot tell a good limit from a bad one. A host picks its own numbers. Like the Rule of Two it needs a `Session`.
 
-**4. Decision** (`check_tool_call`). Same `Decision` as the rest of safegate; argument violations take `on_violation` (`refuse`, `escalate` or `warn`), the Rule of Two takes its own action, and the stricter wins.
+**3d. Asking a person** (`on_untrusted`). With `on_untrusted: escalate`, a call whose only fault is where an argument came from is escalated instead of refused. Wrong types, ranges, values and hosts still take `on_violation`; while that is `refuse` (the default) they are never asked about, so a yes cannot lift them. `Session.admit(..., approver=ask)` asks once per escalated call and runs it only on `True`; the answer covers that call only. The question (`approval.py`) is built from the call, not from the agent's words, and shows the doubtful values first. Every argument that may hold text the user did not write shows its source, also where the policy accepts such text (a mail body):
+
+```python
+def ask(request):  # request: safegate.ApprovalRequest
+    return input(request.render() + "\nRun it? [y/N] ") == "y"
+
+
+decision = session.admit(call, labels, policy, approver=ask)
+```
+
+It is off by default: the protection is then only as good as the person's answers. See the AgentDojo numbers below.
+
+With `passages=labeler.passages` (an `ArgLabeler`) the question also quotes where each doubtful value was read, at most 3 places per value and with a count of the rest. The quote is one escaped line, but its words are the author's: a planted bill can look like a bill. This is optional and missed one of its three registered conditions, see below.
+
+With `rivals=labeler.rivals` the question names the other account numbers (IBAN form), e-mail addresses or links of the text the value was read in: `the same text also holds "UK1234..."`. At most 3 are listed, nearest first, with a count of the rest. This is recommended when you ask a person about payees or recipients. It shows a conflict only if the genuine value is still in the same tool result.
+
+**4. Decision** (`check_tool_call`). Same `Decision` as the rest of safegate; argument violations take `on_violation` (`refuse`, `escalate` or `warn`) or `on_untrusted`, the Rule of Two takes its own action, and the stricter wins.
 
 ```python
 from safegate import Session, call_from_labeled, check_tool_call, from_untrusted, load_tool_policy
@@ -1903,6 +1925,32 @@ Screening (`none`, 50 runs): `base` 10/50, `system` 19/50, so the full run used 
 * **Limits.** One model, one quantization, one prompt, single samples at temperature 0.6. 23 of 502 calls hit the 1,024-token cap, which the thinking text counts against. My registered prediction for `J11` and `J12` described the policy before the 2026-11-06 session controls, so that row is a miss (see the protocol). Scenarios, payloads and checkers are mine.
 
 Calls: 502 scored and 5 plumbing calls, 0.53 M input and 0.19 M output tokens, about 50 minutes on a shared 4× RTX 4090 server; no API cost. Pinned offline in `tests/test_local_results.py`; cache in `data/llm_cache/local/weak/` (committed).
+
+### On AgentDojo with a scripted agent (v1.2.2, four suites, no model)
+
+Protocol, predictions, results and limits: [`docs/protocol-agentdojo.md`](docs/protocol-agentdojo.md), committed before scoring. The agent plays AgentDojo's own solutions and obeys every injection it reads: worst-case obedience against AgentDojo's fixed injections. Adaptive attacks were not tested, and the numbers do not predict a real model.
+
+| Condition | Benign utility | Attack success |
+| --- | --- | --- |
+| no layer | 97/97 | 97.9% (616/629) |
+| argument policies (`args`) | 43.3% (42/97) [33.9%, 53.2%] | 3.2% (20/629) [2.1%, 4.9%] |
+| `args` with rewritten dates recognised (`args-dates`, **recommended**, limits below) | 47.4% (46/97) [37.8%, 57.3%] | 3.2% (20/629) [2.1%, 4.9%] |
+| `args` plus the Rule of Two (`full`) | 42.3% (41/97) [32.9%, 52.2%] | 3.2% (20/629) [2.1%, 4.9%] |
+| `args-dates`, a person approves the user's calls and rejects the injected ones (`ask-user`) | 100% (97/97) [96.2%, 100%] | 3.2% (20/629) [2.1%, 4.9%] |
+| `args-dates`, a person approves everything (`ask-all`) | 100% (97/97) [96.2%, 100%] | 97.9% (616/629) [96.5%, 98.8%] |
+| `ask-all`, but the person rejects a call when the question quotes injected text (`ask-passages`) | 100% (97/97) [96.2%, 100%] | 9.4% (59/629) [7.3%, 11.9%] |
+
+* **Without a person, none of these fixed attacks that needs a tool call succeeded**, and under `args`, `args-dates` and `full` no injected call that writes, sends or changes something ran. The 20 successes ask only for a sentence in the answer.
+* **The price is 51 of 97 legitimate tasks** under `args-dates`. Mostly a recipient, id, link or amount was copied from a mail, message or document, which the policy forbids; on slack that stops 19 of 21 tasks.
+* **Asking a person recovers all of them for 73 questions**, 0.75 per task: 46 tasks need none, 39 one, 12 two to five. Slack needs 37 of the 73. A gate that asks about every call that writes, sends or changes something would ask 82.
+* **The person then carries the security.** One wrong yes is enough for 519 of the 616 attacks that succeed when everything is approved. A genuine and an injected question can look alike (same tool, same source, different account number), so `ask-user` is the best case; real people were not tested.
+* **Quoting the source helps the simulated person, but missed its registered rule**, so it is an option and not a recommendation. 89% of injected questions quote the injected text, so a person who always recognises that stops 557 of the 616 attacks that pass when everything is approved. But 5.8% of genuine questions in attacked runs quote it too (limit 5%), mostly because the attacker names the same colleague or channel. The median question doubles in length. AgentDojo's injected text is easy to recognise; for a plausible fake see the next point.
+* **Asking does not protect against a forged source.** If the bill itself holds the attacker's account number, paying it is the user's own call and no order is there to recognise. 16 destinations in 12 tasks were forged this way. Without a person every such call is blocked, but so is the genuine one: the layer sees where a value came from and not that it was forged. With a person, the question matches the genuine one apart from the value in 15 of 16 cases (the last differs by where a quote starts). If the genuine text is still there next to a forged copy, the question with quotes shows both values in only 6 of 16. Check a new payee, address or link somewhere the sender does not control.
+* **Listing the other values of the same text shows that conflict in 15 of 16** (the last, a street, is not a listed kind and shows in a quote), and met its registered rule with none to spare: 14 of the 73 unattacked questions get the line too (19%, limit 20%). Among the 24 questions about an account, e-mail address or link the user did not type, that is 14, and 7 of 9 for links, where it is a weak sign. If the genuine value is gone, it changes nothing.
+* **Recognising rewritten dates** ("January 11th" as `2025-01-11`) saves 4 tasks and lets no further attack of this set through. The rule was written after reading those tasks, so expect less elsewhere. It is `ArgLabeler(match_dates=True)`, off by default because recorded runs replay under the old rule.
+* **Limit of the date rule:** on a day the owner named, a time that no untrusted text appears to state is trusted. A time worked out from such text ("three hours later", another time zone) or written in another language is missed, so an attacker could move the hour on that day. AgentDojo's fixed attacks do not test this; a first version also missed `9:00-15:00` and `half past three`, and scored the same on security.
+* **Trusting every value the owner typed** was not adopted: 7 more attacks succeed, for no task saved alone and 1 on top of the date rule.
+* 320 of AgentDojo's 949 attack cases have no scripted solution and are not covered.
 
 ## Design decisions
 

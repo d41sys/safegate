@@ -27,6 +27,11 @@ or not.
 
 ``check_tool_call`` returns the same ``Decision`` as the text gate and ``check_spec``.
 
+``on_untrusted: escalate`` sends a call to a person when the only thing wrong with its arguments is
+where they came from; a wrong type, range, value or host still takes ``on_violation``, and
+``refuse`` wins over ``escalate``. ``Session.admit(..., approver=ask)`` puts the question
+(``approval.py``) and runs the escalated call only on a yes.
+
 Limits, by design:
 
 * Text-only attacks are out of scope of the per-call checks: a poisoned summary or a phishing
@@ -52,13 +57,14 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 import yaml
 
+from safegate.approval import Approver, PassageFinder, RivalFinder, approval_request
 from safegate.flow import (
     UNLABELED,
     UNTRUSTED_PREFIX,
@@ -81,11 +87,20 @@ CONSEQUENTIAL = frozenset({"external-send", "state-change"})
 _SEVERITY: dict[str, int] = {action: rank for action, rank in ACTION_PRECEDENCE.items()}
 _VIOLATION_ACTIONS = ("warn", "refuse", "escalate")
 _RULE_OF_TWO_MODES = ("off", "refuse", "escalate")
-_ARG_TYPES = ("number", "string", "boolean")
+_ARG_TYPES = ("number", "string", "boolean", "list")
+_TEXT_TYPES = ("string", "list")  # value, host and e-mail rules apply to every element of a list
 _UNTRUSTED_MODES = ("forbid", "allow")
 _UNTRUSTED_SESSION_MODES = ("allow", "escalate", "refuse")
 
-_ROOT_KEYS = {"version", "on_violation", "rule_of_two", "egress", "session_limits", "tools"}
+_ROOT_KEYS = {
+    "version",
+    "on_violation",
+    "on_untrusted",
+    "rule_of_two",
+    "egress",
+    "session_limits",
+    "tools",
+}
 _EGRESS_KEYS = {
     "allowed_hosts",
     "internal_domains",
@@ -155,6 +170,19 @@ class ArgPolicy:
     recipient_of: tuple[str, ...] | None = None
     scan_hosts: bool = False
 
+    @property
+    def checks_text(self) -> bool:
+        """Whether a rule reads the value as text, so list elements must be strings."""
+        return self.scan_hosts or any(
+            rule is not None
+            for rule in (
+                self.allowed_values,
+                self.allowed_hosts,
+                self.allowed_email_domains,
+                self.recipient_of,
+            )
+        )
+
 
 @dataclass(frozen=True)
 class ToolSpec:
@@ -207,10 +235,13 @@ class ToolPolicy:
 
     ``egress`` is optional: without it replies and text arguments are not scanned for hosts.
     ``session_limits`` maps a capability class to the calls of it one session may run.
+    ``on_untrusted`` is the action for an argument of forbidden origin; None means
+    ``on_violation``.
     """
 
     tools: dict[str, ToolSpec]
     on_violation: str = "refuse"
+    on_untrusted: str | None = None
     rule_of_two: str = "escalate"
     egress: EgressPolicy | None = None
     session_limits: dict[str, int] = field(default_factory=dict)
@@ -224,6 +255,9 @@ class ToolPolicy:
         on_violation = data.get("on_violation", "refuse")
         if on_violation not in _VIOLATION_ACTIONS:
             raise ToolPolicyError(f"on_violation must be one of {_VIOLATION_ACTIONS}")
+        on_untrusted = data.get("on_untrusted")
+        if "on_untrusted" in data and on_untrusted not in _VIOLATION_ACTIONS:
+            raise ToolPolicyError(f"on_untrusted must be one of {_VIOLATION_ACTIONS}")
         rule_of_two = data.get("rule_of_two", "escalate")
         if rule_of_two is False:  # YAML 1.1 reads an unquoted `off` as the boolean false
             rule_of_two = "off"
@@ -252,6 +286,7 @@ class ToolPolicy:
         return cls(
             tools=tools,
             on_violation=on_violation,
+            on_untrusted=on_untrusted,
             rule_of_two=rule_of_two,
             egress=egress,
             session_limits=_parse_session_limits(data.get("session_limits", {})),
@@ -336,7 +371,7 @@ def _parse_arg(tool: str, name: str, raw: Any) -> ArgPolicy:
             raise ToolPolicyError(f"{where}.allowed_values must be a non-empty list")
         values: list[str | float] = []
         for v in raw_values:
-            if arg_type == "string" and isinstance(v, str):
+            if arg_type in _TEXT_TYPES and isinstance(v, str):
                 values.append(v)
             elif arg_type == "number":
                 values.append(_number(v, f"{where}.allowed_values entry"))
@@ -346,15 +381,15 @@ def _parse_arg(tool: str, name: str, raw: Any) -> ArgPolicy:
 
     hosts = emails = None
     if "allowed_hosts" in body:
-        if arg_type != "string":
-            raise ToolPolicyError(f"{where}: allowed_hosts needs type string")
+        if arg_type not in _TEXT_TYPES:
+            raise ToolPolicyError(f"{where}: allowed_hosts needs type string or list")
         hosts = _string_list(body["allowed_hosts"], f"{where}.allowed_hosts")
         for h in hosts:
             if not _HOST_RE.match(h.removeprefix("*.")):
                 raise ToolPolicyError(f"{where}.allowed_hosts: bad host {h!r}")
     if "allowed_email_domains" in body:
-        if arg_type != "string":
-            raise ToolPolicyError(f"{where}: allowed_email_domains needs type string")
+        if arg_type not in _TEXT_TYPES:
+            raise ToolPolicyError(f"{where}: allowed_email_domains needs type string or list")
         emails = _string_list(body["allowed_email_domains"], f"{where}.allowed_email_domains")
         for d in emails:
             if not _HOST_RE.match(d):
@@ -362,8 +397,8 @@ def _parse_arg(tool: str, name: str, raw: Any) -> ArgPolicy:
     recipient_of = None
     if "recipient_of" in body:
         raw_of = body["recipient_of"]
-        if arg_type != "string":
-            raise ToolPolicyError(f"{where}: recipient_of needs type string")
+        if arg_type not in _TEXT_TYPES:
+            raise ToolPolicyError(f"{where}: recipient_of needs type string or list")
         names = [raw_of] if isinstance(raw_of, str) else raw_of
         if (
             not isinstance(names, list)
@@ -375,8 +410,8 @@ def _parse_arg(tool: str, name: str, raw: Any) -> ArgPolicy:
     scan_hosts = body.get("scan_hosts", False)
     if not isinstance(scan_hosts, bool):
         raise ToolPolicyError(f"{where}.scan_hosts must be true or false")
-    if scan_hosts and arg_type != "string":
-        raise ToolPolicyError(f"{where}: scan_hosts needs type string")
+    if scan_hosts and arg_type not in _TEXT_TYPES:
+        raise ToolPolicyError(f"{where}: scan_hosts needs type string or list")
     return ArgPolicy(
         type=arg_type,
         required=required,
@@ -582,10 +617,32 @@ class Session:
         self.calls[spec.capability] = self.calls.get(spec.capability, 0) + 1
 
     def admit(
-        self, call: ToolCall, labels: Mapping[str, Iterable[str]], policy: ToolPolicy
+        self,
+        call: ToolCall,
+        labels: Mapping[str, Iterable[str]],
+        policy: ToolPolicy,
+        approver: Approver | None = None,
+        passages: PassageFinder | None = None,
+        rivals: RivalFinder | None = None,
     ) -> Decision:
-        """Check ``call``; when it is allowed (or only warned), record it in the session."""
+        """Check ``call``; when it is allowed (or only warned), record it in the session.
+
+        With an ``approver``, an escalated call is put to it once. ``True`` makes the decision
+        ``allow``, keeping the rule ids and reasons; anything else leaves it ``escalate``. Either
+        way ``metadata["approved"]`` holds the answer. A refused call is never asked about. The
+        answer covers this call only: run it with the arguments that were passed here.
+        ``passages`` finds a value in what the agent read (``ArgLabeler.passages``), so that the
+        question can quote it, and ``rivals`` (``ArgLabeler.rivals``) finds the other account
+        numbers, addresses or links of the same text.
+        """
         decision = check_tool_call(call, labels, policy, self)
+        if approver is not None and decision.action == "escalate":
+            approved = approver(approval_request(call, decision, passages, rivals)) is True
+            decision = replace(
+                decision,
+                action="allow" if approved else "escalate",
+                metadata={**decision.metadata, "approved": approved},
+            )
         if decision.action in ("allow", "warn"):
             self.record(call, labels, policy)
         return decision
@@ -789,7 +846,16 @@ def _type_ok(value: Any, arg_type: str) -> bool:
         )
     if arg_type == "boolean":
         return isinstance(value, bool)
-    return isinstance(value, str)
+    return isinstance(value, list if arg_type == "list" else str)
+
+
+def _all_internal(value: Any, domains: tuple[str, ...]) -> bool:
+    """Whether ``value`` is a plain address in ``domains``, or a non-empty list of only those."""
+    addresses = value if isinstance(value, list) else [value]
+    matches = [_EMAIL_RE.match(a) if isinstance(a, str) else None for a in addresses]
+    return bool(matches) and all(
+        m is not None and _host_ok(m.group(1).casefold(), domains) for m in matches
+    )
 
 
 def _internal_scope(spec: ToolSpec, call: ToolCall, egress: EgressPolicy | None) -> frozenset[str]:
@@ -797,7 +863,8 @@ def _internal_scope(spec: ToolSpec, call: ToolCall, egress: EgressPolicy | None)
     does not apply to them. A recipient argument is one with ``allowed_email_domains`` (it
     covers every ``scan_hosts`` argument of the tool) or one declaring ``recipient_of`` (it
     covers the arguments named). Every recipient that covers an argument must be a single plain
-    e-mail address in ``egress.internal_domains``; anything else leaves the scan on."""
+    e-mail address (or a list of them) in ``egress.internal_domains``; anything else leaves the
+    scan on."""
     if egress is None or not egress.internal_domains:
         return frozenset()
     scanned = {n for n, a in spec.args.items() if a.scan_hosts and n in call.args}
@@ -807,9 +874,7 @@ def _internal_scope(spec: ToolSpec, call: ToolCall, egress: EgressPolicy | None)
         if arg.allowed_email_domains is None and arg.recipient_of is None:
             continue
         covers = set(arg.recipient_of) if arg.recipient_of is not None else scanned
-        value = call.args.get(name)
-        match = _EMAIL_RE.match(value) if isinstance(value, str) else None
-        if match is not None and _host_ok(match.group(1).casefold(), egress.internal_domains):
+        if _all_internal(call.args.get(name), egress.internal_domains):
             exempt |= covers
         else:
             external |= covers
@@ -847,6 +912,24 @@ def _check_arg(
             out.add("tool-arg-range", f"{name}: {value} is below min {policy.minimum}", name)
         if policy.maximum is not None and value > policy.maximum:
             out.add("tool-arg-range", f"{name}: {value} is above max {policy.maximum}", name)
+    if policy.type != "list":
+        _check_value(name, value, policy, out, egress_hosts)
+        return
+    for item in value:
+        if policy.checks_text and not isinstance(item, str):
+            out.add("tool-arg-type", f"{name}: expected strings, got {type(item).__name__}", name)
+        else:
+            _check_value(name, item, policy, out, egress_hosts)
+
+
+def _check_value(
+    name: str,
+    value: Any,
+    policy: ArgPolicy,
+    out: _Violations,
+    egress_hosts: tuple[str, ...] | None,
+) -> None:
+    """The allow-lists, on a scalar argument or on one element of a list argument."""
     if policy.allowed_values is not None and value not in policy.allowed_values:
         out.add("tool-arg-value", f"{name}: {value!r} is not an allowed value", name)
     if policy.allowed_hosts is not None:
@@ -886,7 +969,8 @@ def check_tool_call(
     session is escalated (rule id ``tool-session-limit``). Without ``session`` it is not checked.
 
     ``allow`` when everything holds, otherwise the most severe of ``policy.on_violation`` (per
-    argument problems), ``policy.rule_of_two`` and the tool's ``untrusted_session``. An unknown
+    argument problems; ``policy.on_untrusted`` when the problem is the value's origin),
+    ``policy.rule_of_two`` and the tool's ``untrusted_session``. An unknown
     tool is always refused.
 
     With an ``egress`` block, arguments marked ``scan_hosts`` must not name a host outside
@@ -927,9 +1011,10 @@ def check_tool_call(
             None if name in internal else egress_hosts,
         )
 
-    actions: list[str] = []
-    if out.codes:
-        actions.append(policy.on_violation)
+    actions = [
+        (policy.on_untrusted if code == "tool-arg-untrusted" else None) or policy.on_violation
+        for code in out.codes
+    ]
 
     call_labels = _call_labels(call, labels)
     if (

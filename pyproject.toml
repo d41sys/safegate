@@ -17,6 +17,8 @@ dependencies = [
 openai = ["openai>=1.0"]
 # Optional transformer guards (safegate neural-eval). Never imported on the default path.
 guard = ["torch>=2.4", "transformers>=4.44", "safetensors>=0.4"]
+# AgentDojo's suites and checkers for `safegate agentdojo-eval`. Pinned: the scores depend on it.
+agentdojo = ["agentdojo==0.1.35"]
 
 [project.scripts]
 safegate = "safegate.cli:main"
@@ -44,6 +46,11 @@ ignore_missing_imports = true
 module = "safegate.neural"
 warn_unused_ignores = false
 disallow_subclassing_any = false
+
+# The optional [agentdojo] extra: treated as untyped whether or not it is installed.
+[[tool.mypy.overrides]]
+module = "agentdojo.*"
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 markers = ["slow: trains models / downloads data", "network: needs internet"]

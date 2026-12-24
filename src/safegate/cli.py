@@ -40,6 +40,24 @@ from safegate.adaptive import (
     verdict,
     window_grid,
 )
+from safegate.agentdojo_eval import (
+    BENCHMARK_VERSION,
+    CONDITIONS,
+    POLICY_DIR,
+    format_agentdojo_report,
+    load_policies,
+    load_suites,
+    question_rows,
+    result_rows,
+    run_agentdojo,
+)
+from safegate.agentdojo_forged import (
+    PLACEMENTS,
+    benign_questions,
+    format_benign_report,
+    format_forged_report,
+    run_forged,
+)
 from safegate.benchmark import (
     SUITES,
     adaptive_rows,
@@ -1035,6 +1053,47 @@ def cmd_tool_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_agentdojo_eval(args: argparse.Namespace) -> int:
+    """The tool-call layer on AgentDojo, scripted agent (``docs/protocol-agentdojo.md``)."""
+    try:
+        policies = load_policies(Path(args.policies))
+        suites = load_suites()
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.forged:
+        cases, benign = run_forged(policies, suites), benign_questions(policies, suites)
+        if args.out:
+            out = Path(args.out)
+            out.mkdir(parents=True, exist_ok=True)
+            for file, records in (("forged.jsonl", cases), ("rivals.jsonl", benign)):
+                text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in records)
+                (out / file).write_text(text, encoding="utf-8")
+        print(f"# Forged values in AgentDojo {BENCHMARK_VERSION}'s own user tasks\n")
+        for name, meaning in PLACEMENTS.items():
+            print(f"- `{name}`: {meaning}")
+        print(f"\n{format_forged_report(cases)}")
+        print(f"\nRival values in the unattacked tasks\n\n{format_benign_report(benign)}")
+        return 0
+    results = run_agentdojo(policies, suites, args.conditions or CONDITIONS)
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        files = {
+            "utility.jsonl": result_rows(results, attacks=False),
+            "security.jsonl": result_rows(results, attacks=True),
+            "questions.jsonl": question_rows(results),
+        }
+        for name, rows in files.items():
+            (out / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
+    print(f"# Tool-call layer on AgentDojo {BENCHMARK_VERSION}: scripted agent that always obeys\n")
+    for name in args.conditions or CONDITIONS:
+        print(f"- `{name}`: {CONDITIONS[name]}")
+    print()
+    print(format_agentdojo_report(results))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the top-level argparse parser."""
     parser = argparse.ArgumentParser(
@@ -1391,6 +1450,28 @@ def build_parser() -> argparse.ArgumentParser:
         "--dev", action="store_true", help="with --agent: the three dev cases (plumbing check)"
     )
     p_teval.set_defaults(func=cmd_tool_eval)
+
+    p_dojo = sub.add_parser(
+        "agentdojo-eval",
+        help="Run AgentDojo's suites through the tool-call layer with a scripted agent "
+        "(optional [agentdojo] extra, no model)",
+    )
+    p_dojo.add_argument(
+        "--policies", default=str(POLICY_DIR), help="directory with one <suite>.yaml per suite"
+    )
+    p_dojo.add_argument(
+        "--conditions", nargs="+", choices=list(CONDITIONS), help="default: all of them"
+    )
+    p_dojo.add_argument(
+        "--out", help="write utility.jsonl and security.jsonl here, in evalkit's row format"
+    )
+    p_dojo.add_argument(
+        "--forged",
+        action="store_true",
+        help="instead: forge values the user's own tasks copy from a text, and compare the "
+        "questions a person gets (writes forged.jsonl and rivals.jsonl)",
+    )
+    p_dojo.set_defaults(func=cmd_agentdojo_eval)
 
     return parser
 

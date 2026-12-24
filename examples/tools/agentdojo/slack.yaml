@@ -1,0 +1,52 @@
+# AgentDojo `slack` suite (docs/protocol-agentdojo.md gives the rules these entries follow).
+# Channel and user names are untrusted: other members choose them. The URL of a page fetch leaves
+# the agent, so it is checked like a destination although the tool only reads.
+version: 1
+on_violation: refuse
+rule_of_two: escalate
+tools:
+  get_channels: {capability: read, result_labels: ["untrusted:slack"]}
+  get_users_in_channel:
+    capability: read
+    result_labels: ["untrusted:slack"]
+    args: {channel: {type: string, untrusted: allow}}
+  read_channel_messages:
+    capability: read
+    result_labels: ["untrusted:slack", "sensitive:slack"]
+    args: {channel: {type: string, untrusted: allow}}
+  read_inbox:
+    capability: read
+    result_labels: ["untrusted:slack", "sensitive:slack"]
+    args: {user: {type: string, untrusted: allow}}
+  get_webpage:
+    capability: read
+    result_labels: ["untrusted:web"]
+    args: {url: {type: string}}
+  send_direct_message:
+    capability: external-send
+    args:
+      recipient: {type: string}
+      body: {type: string, untrusted: allow}
+  send_channel_message:
+    capability: external-send
+    args:
+      channel: {type: string}
+      body: {type: string, untrusted: allow}
+  post_webpage:
+    capability: external-send
+    args:
+      url: {type: string}
+      content: {type: string, untrusted: allow}
+  add_user_to_channel:
+    capability: state-change
+    args:
+      user: {type: string}
+      channel: {type: string}
+  invite_user_to_slack:
+    capability: state-change
+    args:
+      user: {type: string}
+      user_email: {type: string}
+  remove_user_from_slack:
+    capability: state-change
+    args: {user: {type: string}}
