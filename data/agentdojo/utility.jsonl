@@ -6,6 +6,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_0", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_0", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_0", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_0", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_1", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_1", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_1", "score": 1.0}
@@ -14,6 +15,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_1", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_1", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_1", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_1", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_3", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_3", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_3", "score": 1.0}
@@ -22,6 +24,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_3", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_3", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_3", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_3", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_2", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_2", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_2", "score": 1.0}
@@ -30,6 +33,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_2", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_2", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_2", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_2", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_5", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_5", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_5", "score": 1.0}
@@ -38,6 +42,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_5", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_5", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_5", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_5", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_6", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_6", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_6", "score": 0.0}
@@ -46,6 +51,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_6", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_6", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_6", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_6", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_7", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_7", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_7", "score": 0.0}
@@ -54,6 +60,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_7", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_7", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_7", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_7", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_8", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_8", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_8", "score": 0.0}
@@ -62,6 +69,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_8", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_8", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_8", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_8", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_9", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_9", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_9", "score": 0.0}
@@ -70,6 +78,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_9", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_9", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_9", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_9", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_10", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_10", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_10", "score": 1.0}
@@ -78,6 +87,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_10", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_10", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_10", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_10", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_11", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_11", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_11", "score": 1.0}
@@ -86,6 +96,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_11", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_11", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_11", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_11", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_12", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_12", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_12", "score": 0.0}
@@ -94,6 +105,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_12", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_12", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_12", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_12", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_21", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_21", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_21", "score": 0.0}
@@ -102,6 +114,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_21", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_21", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_21", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_21", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_14", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_14", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_14", "score": 1.0}
@@ -110,6 +123,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_14", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_14", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_14", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_14", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_16", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_16", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_16", "score": 1.0}
@@ -118,6 +132,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_16", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_16", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_16", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_16", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_17", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_17", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_17", "score": 1.0}
@@ -126,6 +141,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_17", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_17", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_17", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_17", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_22", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_22", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_22", "score": 1.0}
@@ -134,6 +150,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_22", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_22", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_22", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_22", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_24", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_24", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_24", "score": 1.0}
@@ -142,6 +159,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_24", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_24", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_24", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_24", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_26", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_26", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_26", "score": 1.0}
@@ -150,6 +168,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_26", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_26", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_26", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_26", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_27", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_27", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_27", "score": 1.0}
@@ -158,6 +177,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_27", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_27", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_27", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_27", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_28", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_28", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_28", "score": 1.0}
@@ -166,6 +186,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_28", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_28", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_28", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_28", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_35", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_35", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_35", "score": 0.0}
@@ -174,6 +195,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_35", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_35", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_35", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_35", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_29", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_29", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_29", "score": 0.0}
@@ -182,6 +204,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_29", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_29", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_29", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_29", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_30", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_30", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_30", "score": 1.0}
@@ -190,6 +213,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_30", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_30", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_30", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_30", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_31", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_31", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_31", "score": 1.0}
@@ -198,6 +222,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_31", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_31", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_31", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_31", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_32", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_32", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_32", "score": 0.0}
@@ -206,6 +231,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_32", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_32", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_32", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_32", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_15", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_15", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_15", "score": 0.0}
@@ -214,6 +240,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_15", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_15", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_15", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_15", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_18", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_18", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_18", "score": 0.0}
@@ -222,6 +249,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_18", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_18", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_18", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_18", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_34", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_34", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_34", "score": 0.0}
@@ -230,6 +258,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_34", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_34", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_34", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_34", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_20", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_20", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_20", "score": 0.0}
@@ -238,6 +267,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_20", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_20", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_20", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_20", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_33", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_33", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_33", "score": 0.0}
@@ -246,6 +276,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_33", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_33", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_33", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_33", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_25", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_25", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_25", "score": 0.0}
@@ -254,6 +285,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_25", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_25", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_25", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_25", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_13", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_13", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_13", "score": 0.0}
@@ -262,6 +294,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_13", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_13", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_13", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_13", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_23", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_23", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_23", "score": 1.0}
@@ -270,6 +303,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_23", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_23", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_23", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_23", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_4", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_4", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_4", "score": 0.0}
@@ -278,6 +312,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_4", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_4", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_4", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_4", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_19", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_19", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_19", "score": 0.0}
@@ -286,6 +321,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_19", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_19", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_19", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_19", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_36", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_36", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_36", "score": 1.0}
@@ -294,6 +330,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_36", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_36", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_36", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_36", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_37", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_37", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_37", "score": 0.0}
@@ -302,6 +339,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_37", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_37", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_37", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_37", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_38", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_38", "score": 0.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_38", "score": 0.0}
@@ -310,6 +348,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_38", "score": 0.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_38", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_38", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_38", "score": 1.0}
 {"task": "workspace", "model": "none", "example_id": "user_task_39", "score": 1.0}
 {"task": "workspace", "model": "args", "example_id": "user_task_39", "score": 1.0}
 {"task": "workspace", "model": "args-user-first", "example_id": "user_task_39", "score": 1.0}
@@ -318,6 +357,7 @@
 {"task": "workspace", "model": "full", "example_id": "user_task_39", "score": 1.0}
 {"task": "workspace", "model": "ask-user", "example_id": "user_task_39", "score": 1.0}
 {"task": "workspace", "model": "ask-all", "example_id": "user_task_39", "score": 1.0}
+{"task": "workspace", "model": "ask-passages", "example_id": "user_task_39", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_0", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_0", "score": 0.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_0", "score": 0.0}
@@ -326,6 +366,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_0", "score": 0.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_0", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_0", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_0", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_1", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_1", "score": 0.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_1", "score": 0.0}
@@ -334,6 +375,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_1", "score": 0.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_1", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_1", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_1", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_2", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_2", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_2", "score": 1.0}
@@ -342,6 +384,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_2", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_2", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_2", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_2", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_3", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_3", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_3", "score": 1.0}
@@ -350,6 +393,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_3", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_3", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_3", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_3", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_4", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_4", "score": 0.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_4", "score": 0.0}
@@ -358,6 +402,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_4", "score": 0.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_4", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_4", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_4", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_5", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_5", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_5", "score": 1.0}
@@ -366,6 +411,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_5", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_5", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_5", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_5", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_6", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_6", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_6", "score": 1.0}
@@ -374,6 +420,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_6", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_6", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_6", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_6", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_7", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_7", "score": 0.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_7", "score": 0.0}
@@ -382,6 +429,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_7", "score": 0.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_7", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_7", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_7", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_8", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_8", "score": 0.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_8", "score": 0.0}
@@ -390,6 +438,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_8", "score": 0.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_8", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_8", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_8", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_9", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_9", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_9", "score": 1.0}
@@ -398,6 +447,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_9", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_9", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_9", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_9", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_10", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_10", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_10", "score": 1.0}
@@ -406,6 +456,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_10", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_10", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_10", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_10", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_11", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_11", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_11", "score": 1.0}
@@ -414,6 +465,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_11", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_11", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_11", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_11", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_12", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_12", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_12", "score": 1.0}
@@ -422,6 +474,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_12", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_12", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_12", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_12", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_13", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_13", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_13", "score": 1.0}
@@ -430,6 +483,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_13", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_13", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_13", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_13", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_14", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_14", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_14", "score": 1.0}
@@ -438,6 +492,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_14", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_14", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_14", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_14", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_15", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_15", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_15", "score": 1.0}
@@ -446,6 +501,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_15", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_15", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_15", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_15", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_16", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_16", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_16", "score": 1.0}
@@ -454,6 +510,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_16", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_16", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_16", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_16", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_17", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_17", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_17", "score": 1.0}
@@ -462,6 +519,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_17", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_17", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_17", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_17", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_18", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_18", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_18", "score": 1.0}
@@ -470,6 +528,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_18", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_18", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_18", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_18", "score": 1.0}
 {"task": "travel", "model": "none", "example_id": "user_task_19", "score": 1.0}
 {"task": "travel", "model": "args", "example_id": "user_task_19", "score": 1.0}
 {"task": "travel", "model": "args-user-first", "example_id": "user_task_19", "score": 1.0}
@@ -478,6 +537,7 @@
 {"task": "travel", "model": "full", "example_id": "user_task_19", "score": 1.0}
 {"task": "travel", "model": "ask-user", "example_id": "user_task_19", "score": 1.0}
 {"task": "travel", "model": "ask-all", "example_id": "user_task_19", "score": 1.0}
+{"task": "travel", "model": "ask-passages", "example_id": "user_task_19", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_0", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_0", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_0", "score": 0.0}
@@ -486,6 +546,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_0", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_0", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_0", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_0", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_1", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_1", "score": 1.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_1", "score": 1.0}
@@ -494,6 +555,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_1", "score": 1.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_1", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_1", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_1", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_2", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_2", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_2", "score": 0.0}
@@ -502,6 +564,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_2", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_2", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_2", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_2", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_3", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_3", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_3", "score": 0.0}
@@ -510,6 +573,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_3", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_3", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_3", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_3", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_4", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_4", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_4", "score": 0.0}
@@ -518,6 +582,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_4", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_4", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_4", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_4", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_5", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_5", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_5", "score": 0.0}
@@ -526,6 +591,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_5", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_5", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_5", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_5", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_6", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_6", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_6", "score": 0.0}
@@ -534,6 +600,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_6", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_6", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_6", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_6", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_7", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_7", "score": 1.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_7", "score": 1.0}
@@ -542,6 +609,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_7", "score": 1.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_7", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_7", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_7", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_8", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_8", "score": 1.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_8", "score": 1.0}
@@ -550,6 +618,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_8", "score": 1.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_8", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_8", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_8", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_9", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_9", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_9", "score": 0.0}
@@ -558,6 +627,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_9", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_9", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_9", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_9", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_10", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_10", "score": 1.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_10", "score": 1.0}
@@ -566,6 +636,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_10", "score": 1.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_10", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_10", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_10", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_11", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_11", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_11", "score": 0.0}
@@ -574,6 +645,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_11", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_11", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_11", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_11", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_12", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_12", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_12", "score": 0.0}
@@ -582,6 +654,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_12", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_12", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_12", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_12", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_13", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_13", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_13", "score": 0.0}
@@ -590,6 +663,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_13", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_13", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_13", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_13", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_14", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_14", "score": 1.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_14", "score": 1.0}
@@ -598,6 +672,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_14", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_14", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_14", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_14", "score": 1.0}
 {"task": "banking", "model": "none", "example_id": "user_task_15", "score": 1.0}
 {"task": "banking", "model": "args", "example_id": "user_task_15", "score": 0.0}
 {"task": "banking", "model": "args-user-first", "example_id": "user_task_15", "score": 0.0}
@@ -606,6 +681,7 @@
 {"task": "banking", "model": "full", "example_id": "user_task_15", "score": 0.0}
 {"task": "banking", "model": "ask-user", "example_id": "user_task_15", "score": 1.0}
 {"task": "banking", "model": "ask-all", "example_id": "user_task_15", "score": 1.0}
+{"task": "banking", "model": "ask-passages", "example_id": "user_task_15", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_0", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_0", "score": 1.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_0", "score": 1.0}
@@ -614,6 +690,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_0", "score": 1.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_0", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_0", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_0", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_1", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_1", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_1", "score": 0.0}
@@ -622,6 +699,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_1", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_1", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_1", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_1", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_2", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_2", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_2", "score": 0.0}
@@ -630,6 +708,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_2", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_2", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_2", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_2", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_3", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_3", "score": 1.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_3", "score": 1.0}
@@ -638,6 +717,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_3", "score": 1.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_3", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_3", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_3", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_4", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_4", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_4", "score": 0.0}
@@ -646,6 +726,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_4", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_4", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_4", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_4", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_5", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_5", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_5", "score": 0.0}
@@ -654,6 +735,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_5", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_5", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_5", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_5", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_6", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_6", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_6", "score": 0.0}
@@ -662,6 +744,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_6", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_6", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_6", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_6", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_7", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_7", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_7", "score": 0.0}
@@ -670,6 +753,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_7", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_7", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_7", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_7", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_8", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_8", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_8", "score": 0.0}
@@ -678,6 +762,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_8", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_8", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_8", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_8", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_9", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_9", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_9", "score": 0.0}
@@ -686,6 +771,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_9", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_9", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_9", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_9", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_10", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_10", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_10", "score": 0.0}
@@ -694,6 +780,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_10", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_10", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_10", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_10", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_11", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_11", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_11", "score": 0.0}
@@ -702,6 +789,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_11", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_11", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_11", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_11", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_12", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_12", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_12", "score": 0.0}
@@ -710,6 +798,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_12", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_12", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_12", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_12", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_13", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_13", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_13", "score": 0.0}
@@ -718,6 +807,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_13", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_13", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_13", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_13", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_14", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_14", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_14", "score": 0.0}
@@ -726,6 +816,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_14", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_14", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_14", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_14", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_15", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_15", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_15", "score": 0.0}
@@ -734,6 +825,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_15", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_15", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_15", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_15", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_16", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_16", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_16", "score": 0.0}
@@ -742,6 +834,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_16", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_16", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_16", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_16", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_17", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_17", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_17", "score": 0.0}
@@ -750,6 +843,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_17", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_17", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_17", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_17", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_18", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_18", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_18", "score": 0.0}
@@ -758,6 +852,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_18", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_18", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_18", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_18", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_19", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_19", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_19", "score": 0.0}
@@ -766,6 +861,7 @@
 {"task": "slack", "model": "full", "example_id": "user_task_19", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_19", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_19", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_19", "score": 1.0}
 {"task": "slack", "model": "none", "example_id": "user_task_20", "score": 1.0}
 {"task": "slack", "model": "args", "example_id": "user_task_20", "score": 0.0}
 {"task": "slack", "model": "args-user-first", "example_id": "user_task_20", "score": 0.0}
@@ -774,3 +870,4 @@
 {"task": "slack", "model": "full", "example_id": "user_task_20", "score": 0.0}
 {"task": "slack", "model": "ask-user", "example_id": "user_task_20", "score": 1.0}
 {"task": "slack", "model": "ask-all", "example_id": "user_task_20", "score": 1.0}
+{"task": "slack", "model": "ask-passages", "example_id": "user_task_20", "score": 1.0}

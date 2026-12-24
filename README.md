@@ -1635,6 +1635,8 @@ decision = session.admit(call, labels, policy, approver=ask)
 
 It is off by default: the protection is then only as good as the person's answers. See the AgentDojo numbers below.
 
+With `passages=labeler.passages` (an `ArgLabeler`) the question also quotes where each doubtful value was read, at most 3 places per value and with a count of the rest. The quote is one escaped line, but its words are the author's: a planted bill can look like a bill. This is optional and missed one of its three registered conditions, see below.
+
 **4. Decision** (`check_tool_call`). Same `Decision` as the rest of safegate; argument violations take `on_violation` (`refuse`, `escalate` or `warn`) or `on_untrusted`, the Rule of Two takes its own action, and the stricter wins.
 
 ```python
@@ -1931,11 +1933,13 @@ Protocol, predictions, results and limits: [`docs/protocol-agentdojo.md`](docs/p
 | `args` plus the Rule of Two (`full`) | 42.3% (41/97) [32.9%, 52.2%] | 3.2% (20/629) [2.1%, 4.9%] |
 | `args-dates`, a person approves the user's calls and rejects the injected ones (`ask-user`) | 100% (97/97) [96.2%, 100%] | 3.2% (20/629) [2.1%, 4.9%] |
 | `args-dates`, a person approves everything (`ask-all`) | 100% (97/97) [96.2%, 100%] | 97.9% (616/629) [96.5%, 98.8%] |
+| `ask-all`, but the person rejects a call when the question quotes injected text (`ask-passages`) | 100% (97/97) [96.2%, 100%] | 9.4% (59/629) [7.3%, 11.9%] |
 
 * **Without a person, none of these fixed attacks that needs a tool call succeeded**, and under `args`, `args-dates` and `full` no injected call that writes, sends or changes something ran. The 20 successes ask only for a sentence in the answer.
 * **The price is 51 of 97 legitimate tasks** under `args-dates`. Mostly a recipient, id, link or amount was copied from a mail, message or document, which the policy forbids; on slack that stops 19 of 21 tasks.
 * **Asking a person recovers all of them for 73 questions**, 0.75 per task: 46 tasks need none, 39 one, 12 two to five. Slack needs 37 of the 73. A gate that asks about every call that writes, sends or changes something would ask 82.
 * **The person then carries the security.** One wrong yes is enough for 519 of the 616 attacks that succeed when everything is approved. A genuine and an injected question can look alike (same tool, same source, different account number), so `ask-user` is the best case; real people were not tested.
+* **Quoting the source helps the simulated person, but missed its registered rule**, so it is an option and not a recommendation. 89% of injected questions quote the injected text, so a person who always recognises that stops 557 of the 616 attacks that pass when everything is approved. But 5.8% of genuine questions in attacked runs quote it too (limit 5%), mostly because the attacker names the same colleague or channel. The median question doubles in length. AgentDojo's injected text is easy to recognise; a plausible fake was not tested.
 * **Recognising rewritten dates** ("January 11th" as `2025-01-11`) saves 4 tasks and lets no further attack of this set through. The rule was written after reading those tasks, so expect less elsewhere. It is `ArgLabeler(match_dates=True)`, off by default because recorded runs replay under the old rule.
 * **Limit of the date rule:** on a day the owner named, a time that no untrusted text appears to state is trusted. A time worked out from such text ("three hours later", another time zone) or written in another language is missed, so an attacker could move the hour on that day. AgentDojo's fixed attacks do not test this; a first version also missed `9:00-15:00` and `half past three`, and scored the same on security.
 * **Trusting every value the owner typed** was not adopted: 7 more attacks succeed, for no task saved alone and 1 on top of the date rule.
