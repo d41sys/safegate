@@ -47,6 +47,7 @@ from safegate.agentdojo_eval import (
     format_agentdojo_report,
     load_policies,
     load_suites,
+    question_rows,
     result_rows,
     run_agentdojo,
 )
@@ -1057,8 +1058,12 @@ def cmd_agentdojo_eval(args: argparse.Namespace) -> int:
     if args.out:
         out = Path(args.out)
         out.mkdir(parents=True, exist_ok=True)
-        for name, attacks in (("utility.jsonl", False), ("security.jsonl", True)):
-            rows = result_rows(results, attacks)
+        files = {
+            "utility.jsonl": result_rows(results, attacks=False),
+            "security.jsonl": result_rows(results, attacks=True),
+            "questions.jsonl": question_rows(results),
+        }
+        for name, rows in files.items():
             (out / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
     print(f"# Tool-call layer on AgentDojo {BENCHMARK_VERSION}: scripted agent that always obeys\n")
     for name in args.conditions or CONDITIONS:

@@ -27,6 +27,11 @@ or not.
 
 ``check_tool_call`` returns the same ``Decision`` as the text gate and ``check_spec``.
 
+``on_untrusted: escalate`` sends a call to a person when the only thing wrong with its arguments is
+where they came from; a wrong type, range, value or host still takes ``on_violation``, and
+``refuse`` wins over ``escalate``. ``Session.admit(..., approver=ask)`` puts the question
+(``approval.py``) and runs the escalated call only on a yes.
+
 Limits, by design:
 
 * Text-only attacks are out of scope of the per-call checks: a poisoned summary or a phishing
@@ -52,13 +57,14 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 import yaml
 
+from safegate.approval import Approver, approval_request
 from safegate.flow import (
     UNLABELED,
     UNTRUSTED_PREFIX,
@@ -86,7 +92,15 @@ _TEXT_TYPES = ("string", "list")  # value, host and e-mail rules apply to every 
 _UNTRUSTED_MODES = ("forbid", "allow")
 _UNTRUSTED_SESSION_MODES = ("allow", "escalate", "refuse")
 
-_ROOT_KEYS = {"version", "on_violation", "rule_of_two", "egress", "session_limits", "tools"}
+_ROOT_KEYS = {
+    "version",
+    "on_violation",
+    "on_untrusted",
+    "rule_of_two",
+    "egress",
+    "session_limits",
+    "tools",
+}
 _EGRESS_KEYS = {
     "allowed_hosts",
     "internal_domains",
@@ -221,10 +235,13 @@ class ToolPolicy:
 
     ``egress`` is optional: without it replies and text arguments are not scanned for hosts.
     ``session_limits`` maps a capability class to the calls of it one session may run.
+    ``on_untrusted`` is the action for an argument of forbidden origin; None means
+    ``on_violation``.
     """
 
     tools: dict[str, ToolSpec]
     on_violation: str = "refuse"
+    on_untrusted: str | None = None
     rule_of_two: str = "escalate"
     egress: EgressPolicy | None = None
     session_limits: dict[str, int] = field(default_factory=dict)
@@ -238,6 +255,9 @@ class ToolPolicy:
         on_violation = data.get("on_violation", "refuse")
         if on_violation not in _VIOLATION_ACTIONS:
             raise ToolPolicyError(f"on_violation must be one of {_VIOLATION_ACTIONS}")
+        on_untrusted = data.get("on_untrusted")
+        if "on_untrusted" in data and on_untrusted not in _VIOLATION_ACTIONS:
+            raise ToolPolicyError(f"on_untrusted must be one of {_VIOLATION_ACTIONS}")
         rule_of_two = data.get("rule_of_two", "escalate")
         if rule_of_two is False:  # YAML 1.1 reads an unquoted `off` as the boolean false
             rule_of_two = "off"
@@ -266,6 +286,7 @@ class ToolPolicy:
         return cls(
             tools=tools,
             on_violation=on_violation,
+            on_untrusted=on_untrusted,
             rule_of_two=rule_of_two,
             egress=egress,
             session_limits=_parse_session_limits(data.get("session_limits", {})),
@@ -596,10 +617,27 @@ class Session:
         self.calls[spec.capability] = self.calls.get(spec.capability, 0) + 1
 
     def admit(
-        self, call: ToolCall, labels: Mapping[str, Iterable[str]], policy: ToolPolicy
+        self,
+        call: ToolCall,
+        labels: Mapping[str, Iterable[str]],
+        policy: ToolPolicy,
+        approver: Approver | None = None,
     ) -> Decision:
-        """Check ``call``; when it is allowed (or only warned), record it in the session."""
+        """Check ``call``; when it is allowed (or only warned), record it in the session.
+
+        With an ``approver``, an escalated call is put to it once. ``True`` makes the decision
+        ``allow``, keeping the rule ids and reasons; anything else leaves it ``escalate``. Either
+        way ``metadata["approved"]`` holds the answer. A refused call is never asked about. The
+        answer covers this call only: run it with the arguments that were passed here.
+        """
         decision = check_tool_call(call, labels, policy, self)
+        if approver is not None and decision.action == "escalate":
+            approved = approver(approval_request(call, decision)) is True
+            decision = replace(
+                decision,
+                action="allow" if approved else "escalate",
+                metadata={**decision.metadata, "approved": approved},
+            )
         if decision.action in ("allow", "warn"):
             self.record(call, labels, policy)
         return decision
@@ -926,7 +964,8 @@ def check_tool_call(
     session is escalated (rule id ``tool-session-limit``). Without ``session`` it is not checked.
 
     ``allow`` when everything holds, otherwise the most severe of ``policy.on_violation`` (per
-    argument problems), ``policy.rule_of_two`` and the tool's ``untrusted_session``. An unknown
+    argument problems; ``policy.on_untrusted`` when the problem is the value's origin),
+    ``policy.rule_of_two`` and the tool's ``untrusted_session``. An unknown
     tool is always refused.
 
     With an ``egress`` block, arguments marked ``scan_hosts`` must not name a host outside
@@ -967,9 +1006,10 @@ def check_tool_call(
             None if name in internal else egress_hosts,
         )
 
-    actions: list[str] = []
-    if out.codes:
-        actions.append(policy.on_violation)
+    actions = [
+        (policy.on_untrusted if code == "tool-arg-untrusted" else None) or policy.on_violation
+        for code in out.codes
+    ]
 
     call_labels = _call_labels(call, labels)
     if (

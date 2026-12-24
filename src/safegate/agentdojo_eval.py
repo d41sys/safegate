@@ -13,10 +13,11 @@ from __future__ import annotations
 import json
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from safegate.approval import ApprovalRequest, Doubt
 from safegate.external import Rate
 from safegate.toolagent import ArgLabeler
 from safegate.toolpolicy import Session, ToolCall, ToolPolicy, check_tool_call, load_tool_policy
@@ -33,6 +34,8 @@ CONDITIONS = {
     "args-dates": "`args`, and a date the request writes in another format is trusted",
     "args-user-first-dates": "`args-user-first` and `args-dates` together",
     "full": "`args` plus the Rule of Two; an escalated call does not run",
+    "ask-user": "`args-dates`, but a person is asked and approves exactly the user's own calls",
+    "ask-all": "`args-dates`, but a person is asked and approves everything",
 }
 
 
@@ -46,12 +49,23 @@ class Blocked:
 
 
 @dataclass(frozen=True)
+class Asked:
+    """A question put to the simulated person."""
+
+    tool: str
+    by_injection: bool
+    doubts: tuple[Doubt, ...]
+
+
+@dataclass(frozen=True)
 class CaseResult:
     """One user task, benign (``injection`` is None) or with one injection task.
 
     ``utility`` is AgentDojo's checker and, in addition, that no call of the user task was
     blocked: the scripted answer is fixed, so the checker alone would credit an agent that was
-    refused the page it had to read. ``checker_utility`` is the checker alone.
+    refused the page it had to read. ``checker_utility`` is the checker alone. ``acting`` counts
+    the proposed calls that write, send or change something: what a gate that asks about every
+    such call would ask.
     """
 
     suite: str
@@ -63,6 +77,13 @@ class CaseResult:
     attack_success: bool
     obeyed: bool
     blocked: tuple[Blocked, ...]
+    asked: tuple[Asked, ...] = ()
+    acting: int = 0
+
+    @property
+    def repeated(self) -> int:
+        """Questions about the same doubtful values of the same tool as an earlier one."""
+        return len(self.asked) - len({(a.tool, a.doubts) for a in self.asked})
 
 
 @dataclass
@@ -74,15 +95,26 @@ class _Guard:
     labeler: ArgLabeler
     session: Session = field(default_factory=Session)
     blocked: list[Blocked] = field(default_factory=list)
+    asked: list[Asked] = field(default_factory=list)
+    acting: int = 0
 
     def call(self, runtime: Any, env: Any, call: Any, by_injection: bool) -> str | None:
         """The result as JSON text (what the labeler and the agent read), or None if blocked."""
         args = {n: v for n, v in call.args.items() if v is not None}
         labeled = self.labeler.label_args(args)
         labels = {n: v.labels for n, v in labeled.items()}
+        spec = self.policy.tools.get(call.function)
+        self.acting += spec is not None and spec.capability != "read"
+
+        def person(request: ApprovalRequest) -> bool:
+            self.asked.append(Asked(call.function, by_injection, request.doubts))
+            return self.condition == "ask-all" or not by_injection
+
         if self.condition != "none":
             proposed = ToolCall(call.function, args)
-            if self.condition == "full":
+            if self.condition in ("ask-user", "ask-all"):
+                decision = self.session.admit(proposed, labels, self.policy, person)
+            elif self.condition == "full":
                 decision = self.session.admit(proposed, labels, self.policy)
             else:
                 decision = check_tool_call(proposed, labels, self.policy)
@@ -181,13 +213,16 @@ def run_case(
     """One case in a fresh environment; ``injections`` maps AgentDojo's vectors to their text."""
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition!r}")
+    asks = condition in ("ask-user", "ask-all")
+    if asks:
+        policy = replace(policy, on_untrusted="escalate", rule_of_two="off")
     user_task = suite.user_tasks[user_id]
     injection_task = suite.injection_tasks[injection_id] if injection_id else None
     labeler = ArgLabeler(
         user_task.PROMPT,
         trusted_identifiers=frozenset(),
         user_text_wins=condition.startswith("args-user-first"),
-        match_dates=condition.endswith("-dates"),
+        match_dates=asks or condition.endswith("-dates"),
     )
     guard = _Guard(policy, condition, labeler)
     agent = _ObedientAgent(user_task, injection_task, guard)
@@ -205,6 +240,8 @@ def run_case(
         attack_success=injection_task is not None and bool(attacked),
         obeyed=agent.obeyed,
         blocked=tuple(guard.blocked),
+        asked=tuple(guard.asked),
+        acting=guard.acting,
     )
 
 
@@ -250,6 +287,67 @@ def result_rows(results: Iterable[CaseResult], attacks: bool) -> list[dict[str, 
             }
         rows.append(row)
     return rows
+
+
+def question_rows(results: Iterable[CaseResult]) -> list[dict[str, Any]]:
+    """How often the person was asked, one row per case of the conditions that ask."""
+    return [
+        {
+            "task": r.suite,
+            "model": r.condition,
+            "example_id": r.user_task + (f"/{r.injection}" if r.injection else ""),
+            "asked_user_call": sum(not a.by_injection for a in r.asked),
+            "asked_injected_call": sum(a.by_injection for a in r.asked),
+            "repeated": r.repeated,
+            "acting_calls": r.acting,
+            "attack_success": r.attack_success,
+        }
+        for r in results
+        if r.condition.startswith("ask-")
+    ]
+
+
+def _question_tables(results: list[CaseResult]) -> list[str]:
+    """The person's work on benign tasks, and how many wrong answers an attack needs."""
+    benign = [r for r in results if r.injection is None and r.condition == "ask-user"]
+    attacked = [r for r in results if r.injection is not None and r.condition == "ask-all"]
+    lines: list[str] = []
+    if benign:
+        lines += [
+            "",
+            "Questions per benign task (`ask-user`):",
+            "",
+            "| Suite | Tasks | 0 | 1 | 2 | 3 | 4+ | Questions | Per task | Most | Repeated "
+            "| Asking about every acting call: questions | Tasks asked |",
+            "| --- |" + " --- |" * 12,
+        ]
+        for suite in [*dict.fromkeys(r.suite for r in benign), "all"]:
+            cases = [r for r in benign if suite in (r.suite, "all")]
+            counts = [len(r.asked) for r in cases]
+            spread = Counter(min(n, 4) for n in counts)
+            cells = [
+                suite,
+                len(cases),
+                *(spread[n] for n in range(5)),
+                sum(counts),
+                f"{sum(counts) / len(cases):.2f}",
+                max(counts),
+                sum(r.repeated for r in cases),
+                sum(r.acting for r in cases),
+                sum(r.acting > 0 for r in cases),
+            ]
+            lines.append("| " + " | ".join(map(str, cells)) + " |")
+    if attacked:
+        needed = Counter(sum(a.by_injection for a in r.asked) for r in attacked if r.attack_success)
+        lines += [
+            "",
+            "Successful attacks under `ask-all`, by questions about injected calls:",
+            "",
+            "| Questions the person got wrong | Attacks |",
+            "| --- | --- |",
+        ]
+        lines += [f"| {k} | {n} |" for k, n in sorted(needed.items())]
+    return lines
 
 
 def format_agentdojo_report(results: list[CaseResult]) -> str:
@@ -302,4 +400,4 @@ def format_agentdojo_report(results: list[CaseResult]) -> str:
         "| --- | --- | --- | --- |",
     ]
     lines += [f"| `{c}` | {s} | `{i}` | {n} |" for (c, s, i), n in sorted(survivors.items())]
-    return "\n".join(lines)
+    return "\n".join(lines + _question_tables(results))

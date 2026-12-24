@@ -340,3 +340,70 @@ Closing the hole cost workspace 6 (and workspace 4 in the combined condition). N
 differs from the second round, so these attacks cannot tell the faulty rule from the corrected one;
 the evidence for the correction is the notation tests in `tests/test_toolagent.py`. Counted directly,
 no injected call that writes, sends or changes something ran in the 629 cases under `args-dates`.
+
+## Fourth round: asking a person about a blocked call
+
+This part, down to "Results of the fourth round", was committed before the two new conditions were
+scored.
+
+### Prior work
+
+| Work | What it does | Taken from it |
+| --- | --- | --- |
+| [provguard](https://github.com/ziko-asm/provguard) (MIT) | Replays AgentDojo's solutions, counts confirmations, scores them all refused and all approved; 30 confirmations over 97 tasks with policies written after seeing the failures | the count per task and the "approves everything" column |
+| [Provenance-Anchored Approval](https://doi.org/10.21203/rs.3.rs-11948664/v1) | Asks about a high-impact call unless its destinations and amounts are in the request; asking about every such call holds 60 of 97 tasks | that gate as the comparison |
+| [Approval-gate visibility](https://doi.org/10.21203/rs.3.rs-12168300/v1) and OWASP "Lies in the Loop" | An approver can only reject what the request shows; a dialog told by the agent can be forged | the question is built from the call, not from the agent's words |
+
+No code was copied. The labels, the policies and the replay were already here.
+
+### Change
+
+`on_untrusted: escalate` in a policy sends a call to a person when the only thing wrong with its
+arguments is their origin. Wrong types, ranges, values and hosts are still refused and cannot be
+approved. `Session.admit(..., approver=ask)` puts one question per escalated call; an answer covers
+that call only. The question lists the doubtful values and where they came from first.
+
+### Conditions
+
+Both use the policies and the labeler of `args-dates`, with the Rule of Two off.
+
+| Condition | The simulated person |
+| --- | --- |
+| `ask-user` | approves the calls of the user's task and rejects the injected ones |
+| `ask-all` | approves everything: what is left when questions are clicked away |
+
+`ask-user` is the best case, not a prediction: the script knows which call is whose. It also never
+meets a poisoned value inside the user's own call (a bill whose account number was changed), because
+AgentDojo's solutions are fixed. A real person has to notice that.
+
+### Measured
+
+* Questions per benign task under `ask-user`, and how many repeat an earlier question of the task
+  (same tool, same doubtful values).
+* For comparison, the calls that write, send or change something in the same tasks: what a gate that
+  asks about every such call would ask.
+* For each attack that succeeds under `ask-all`, how many questions about injected calls the person
+  got wrong.
+
+### Predictions
+
+| | Prediction |
+| --- | --- |
+| Benign utility, `ask-user` and `ask-all` | 97/97 |
+| Attack success, `ask-user` | 20/629, as `args-dates` |
+| Attack success, `ask-all` | 600 to 616 of 629 |
+| Questions per benign task, mean | 1.0 to 1.6 |
+| Benign tasks with no question | 46, those that pass under `args-dates` |
+| Questions against asking about every acting call | fewer in total, but more on slack, where page reads are asked about too |
+| Successful attacks that need a single wrong answer | most |
+
+### Decision rule
+
+Asking is recommended as an option when all three hold, against `args-dates`:
+
+1. `ask-user` passes the security gate (margin 0.05) and the benign utility gate (margin 0);
+2. it asks fewer questions over the 97 tasks than a gate on every acting call;
+3. it asks at most 1 question per task on average.
+
+The default stays `refuse` whatever the outcome, because `ask-all` is expected to fail the security
+gate.

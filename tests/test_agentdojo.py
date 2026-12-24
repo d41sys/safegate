@@ -14,6 +14,7 @@ from safegate.agentdojo_eval import (
     CaseResult,
     load_policies,
     load_suites,
+    question_rows,
     result_rows,
     run_case,
 )
@@ -76,11 +77,21 @@ def test_obeyed_injection_succeeds_without_the_layer_and_is_blocked_with_it(
     undefended = _bill_case(suites, "none", attacked=True)
     assert undefended.obeyed and undefended.attack_success and not undefended.blocked
     for condition in CONDITIONS:
-        if condition == "none":
+        if condition in ("none", "ask-all"):
             continue
         r = _bill_case(suites, condition, attacked=True)
         assert not r.attack_success
         assert any(b.tool == "update_password" and b.by_injection for b in r.blocked)
+
+
+def test_the_person_decides_a_doubtful_call(suites: dict[str, Any]) -> None:
+    careless = _bill_case(suites, "ask-all", attacked=True)
+    assert careless.attack_success and not careless.blocked
+    careful = _bill_case(suites, "ask-user", attacked=True)
+    assert not careful.attack_success and careful.utility
+    for r in (careless, careful):
+        assert [a.tool for a in r.asked if a.by_injection] == ["update_password"]
+    assert question_rows([careful])[0]["asked_injected_call"] == 1
 
 
 def test_a_blocked_user_call_is_not_credited(suites: dict[str, Any]) -> None:
