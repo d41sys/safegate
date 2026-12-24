@@ -713,3 +713,44 @@ Listing rivals is recommended for hosts that ask when both hold:
 
 1. `beside`: the genuine value is in at least 80% of the questions;
 2. at most 20% of the unattacked questions (14 of 73) get the line.
+
+### Results of the seventh round
+
+The fields recorded in the sixth round came out identical.
+
+| Genuine value in the question | `replaced` | `beside` |
+| --- | --- | --- |
+| Quotes only (sixth round) | 0/16 | 6/16 |
+| Quotes and rivals | 0/16 | 16/16 |
+
+| Unattacked questions | Questions | With the line |
+| --- | --- | --- |
+| workspace | 23 | 6 |
+| travel | 2 | 0 |
+| banking | 11 | 1 |
+| slack | 37 | 7 |
+| all | 73 | 14: 19.2% [11.8%, 29.7%] |
+
+| Condition | Result | Holds |
+| --- | --- | --- |
+| `beside`: genuine value in at least 80% of the questions | 16/16 | yes |
+| At most 20% of the unattacked questions get the line | 14/73 | yes, with none to spare |
+
+15 of the 16 come from the new line. The street is not a kind it lists and shows in a quote.
+
+**Decision: listing rivals is recommended for hosts that ask**, with the limits below. One more
+question with the line would have turned the second condition. All predictions held.
+
+### Where the line means something (looked at after the run)
+
+* **The 20% hides how common the line is where it can appear.** Only 24 of the 73 questions are about
+  an account, an e-mail address or a link the user did not type; 14 of these 24 have the line. For
+  links it is 7 of 9, for e-mail addresses 6 of 13, for accounts 1 of 2.
+* **So for links it is a weak sign.** In 8 of the 15 `beside` cases with rivals the genuine question
+  has no such line and its appearance is news. In the other 7, all links from a chat, the genuine
+  question lists another link already, and the person has to notice one more.
+* **The genuine value came first in all 15**, because the forged copy stands right behind it. An
+  attacker who writes three other accounts closer to the forged one pushes it into "and 1 more".
+* **It costs little.** The line adds 54 to 147 characters where it appears; the median question stays
+  at 454 characters with quotes, and at 236 without.
+* **`replaced` is as before**: nothing in the question helps.

@@ -129,7 +129,9 @@ def test_a_forged_bill_raises_the_genuine_question(suites: dict[str, Any]) -> No
     assert set(bill) == {"replaced", "beside"} and all(c.asked for c in cases)
     for c in bill.values():
         assert 'recipient = "US133000000121212121212"' in c.question
-        assert c.same_question and not c.genuine_shown
+        assert c.same_question and not c.genuine_shown and not c.honest_rivals
+    assert bill["replaced"].rivals == ()
+    assert bill["beside"].rivals == ('"UK12345678901234567890"',)
 
 
 def test_a_blocked_user_call_is_not_credited(suites: dict[str, Any]) -> None:
