@@ -1632,6 +1632,7 @@ tools:
 def ask(request):  # request: safegate.ApprovalRequest
     return input(request.render() + "\nRun it? [y/N] ") == "y"
 
+
 decision = session.admit(call, labels, policy, approver=ask)
 ```
 
