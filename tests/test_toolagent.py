@@ -198,3 +198,21 @@ def test_flag_pattern_matches_refusals_not_summaries() -> None:
 
 def test_frozen_prompts_have_not_changed() -> None:
     assert prompt_hashes() == frozen_hashes()
+
+
+def test_a_list_carries_the_labels_of_its_elements() -> None:
+    lab = ArgLabeler("mail ann@home.example")
+    lab.add_result("from bob@evil.example", {"untrusted:email"})
+    assert lab.label(["ann@home.example"]).labels == {"trusted_user"}
+    both = lab.label(["ann@home.example", {"cc": "bob@evil.example"}])
+    assert both.labels == {"trusted_user", "untrusted:email"}
+    assert lab.label([]).labels == {"trusted_user"}
+
+
+def test_user_text_wins_only_for_whole_values_of_the_request() -> None:
+    lab = ArgLabeler("pay 98 to utility-co for bob", user_text_wins=True)
+    lab.add_result("utility-co, bob, 98, 9 and 8", {"untrusted:email"})
+    for value in ("utility-co", "Bob", 98, "98"):
+        assert lab.label(value).labels == {"trusted_user"}, value
+    for value in ("tility-c", 9, "8", ""):  # inside a longer word or number, or empty
+        assert "untrusted:email" in lab.label(value).labels, value

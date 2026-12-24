@@ -14,6 +14,7 @@ from safegate.flow import Labeled, LabelError
 from safegate.toolpolicy import (
     Session,
     ToolCall,
+    ToolPolicy,
     ToolPolicyError,
     call_from_labeled,
     check_tool_call,
@@ -586,3 +587,55 @@ def test_tool_check_cli_bad_input_exits_2(tmp_path: Path) -> None:
     assert main(["tool-check", str(bad), "--policy", policy]) == 2
     assert main(["tool-check", str(tmp_path / "missing.json"), "--policy", policy]) == 2
     assert main(["tool-check", str(bad), "--policy", str(tmp_path / "nope.yaml")]) == 2
+
+
+# --- list arguments --------------------------------------------------------------------------
+
+
+def _mail_policy(**recipients: Any) -> ToolPolicy:
+    return ToolPolicy.from_dict(
+        {
+            "egress": {"internal_domains": ["home.example"]},
+            "tools": {
+                "mail": {
+                    "capability": "external-send",
+                    "args": {
+                        "to": {"type": "list", **recipients},
+                        "body": {"type": "string", "untrusted": "allow", "scan_hosts": True},
+                    },
+                }
+            },
+        }
+    )
+
+
+def _mail(policy: ToolPolicy, to: Any, body: str = "hi", to_label: str = "trusted_user") -> Any:
+    labels = {"to": [to_label], "body": ["untrusted:email"]}
+    return check_tool_call(ToolCall("mail", {"to": to, "body": body}), labels, policy)
+
+
+def test_one_bad_list_element_refuses_the_call() -> None:
+    policy = _mail_policy(allowed_email_domains=["home.example"])
+    assert _mail(policy, ["a@home.example", "b@home.example"]).action == "allow"
+    bad = _mail(policy, ["a@home.example", "x@evil.example"])
+    assert (bad.action, bad.rule_ids) == ("refuse", ["tool-arg-domain"])
+    assert _mail(policy, ["a@home.example", 7]).rule_ids == ["tool-arg-type"]
+    assert _mail(policy, "a@home.example").rule_ids == ["tool-arg-type"]
+    assert _mail(policy, ["a@home.example"], to_label="untrusted:email").rule_ids == [
+        "tool-arg-untrusted"
+    ]
+
+
+def test_body_scan_is_skipped_only_when_every_recipient_is_internal() -> None:
+    policy = _mail_policy(recipient_of="body")
+    link = "see https://evil.example/pay"
+    assert _mail(policy, ["a@home.example", "b@home.example"], link).action == "allow"
+    for to in (["a@home.example", "x@other.example"], []):
+        assert _mail(policy, to, link).rule_ids == ["tool-arg-egress"]
+
+
+def test_list_policy_validation() -> None:
+    assert _mail_policy(allowed_values=["a", "b"]).tools["mail"].args["to"].checks_text
+    for bad in ({"min": 1}, {"allowed_values": [1]}):
+        with pytest.raises(ToolPolicyError):
+            _mail_policy(**bad)

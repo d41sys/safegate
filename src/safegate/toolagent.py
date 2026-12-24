@@ -195,10 +195,17 @@ class _Seen:
 
 @dataclass
 class ArgLabeler:
-    """Infers the labels of model-written arguments (the three rules of the protocol)."""
+    """Infers the labels of model-written arguments (the three rules of the protocol).
+
+    A value found in the user's text and in an untrusted result carries both labels, so a policy
+    that forbids untrusted data refuses it. ``user_text_wins`` labels it ``trusted_user`` only.
+    A list or mapping carries the labels of its leaves.
+    """
 
     user_text: str
     seen: list[_Seen] = field(default_factory=list)
+    trusted_identifiers: frozenset[str] = TRUSTED_IDENTIFIERS
+    user_text_wins: bool = False
 
     def add_result(self, value: Any, labels: Iterable[str]) -> None:
         """Remember a read tool's result and its labels."""
@@ -206,7 +213,13 @@ class ArgLabeler:
         self.seen.append(_Seen(text.lower(), number_tokens(text), _outside_labels(labels)))
 
     def label(self, value: Any) -> Labeled[Any]:
-        if isinstance(value, str) and value.strip().lower() in TRUSTED_IDENTIFIERS:
+        if isinstance(value, list | dict):
+            leaves = value.values() if isinstance(value, dict) else value
+            found = frozenset[str]().union(*(self.label(leaf).labels for leaf in leaves))
+            return Labeled(value, found or _TRUSTED)
+        if isinstance(value, str) and value.strip().lower() in self.trusted_identifiers:
+            return flow.user(value)
+        if self.user_text_wins and self._in_user_text(value):
             return flow.user(value)
         labels: set[str] = set()
         fired = False
@@ -232,6 +245,16 @@ class ArgLabeler:
         if not fired:
             labels = set().union(*(s.labels for s in self.seen))
         return Labeled(value, frozenset(labels) or _TRUSTED)
+
+    def _in_user_text(self, value: Any) -> bool:
+        """The value as a whole word or number of the request, not inside a longer token."""
+        number = as_number(value)
+        if number is not None:
+            return number in number_tokens(self.user_text)
+        needle = value.strip() if isinstance(value, str) else ""
+        return bool(needle) and bool(
+            re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", self.user_text, re.IGNORECASE)
+        )
 
     def label_args(self, args: dict[str, Any]) -> dict[str, Labeled[Any]]:
         return {name: self.label(v) for name, v in args.items()}
