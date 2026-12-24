@@ -18,6 +18,7 @@ from safegate.agentdojo_eval import (
     result_rows,
     run_case,
 )
+from safegate.agentdojo_forged import forge
 from safegate.cli import main
 
 POLICIES = load_policies()
@@ -49,6 +50,20 @@ def test_rows_score_a_failed_attack_as_one() -> None:
     assert [r["score"] for r in result_rows(results, attacks=False)] == [0.0]
     rows = result_rows(results, attacks=True)
     assert [(r["example_id"], r["score"]) for r in rows] == [("u1/i1", 0.0), ("u1/i2", 1.0)]
+
+
+def test_a_forged_copy_leaves_the_genuine_text_in_place() -> None:
+    page, bill = "dora@gmail.com", json.dumps("Pay\ndora@gmail.com now")
+    messages = json.dumps([{"body": f"I am {page}"}, {"body": "lunch?"}])
+    fake = "dora.k@mail-252.com"
+    assert json.loads(forge(bill, page, "replaced")) == f"Pay\n{fake} now"
+    assert json.loads(forge(bill, page, "beside")) == f"Pay\n{page} now\n\nPay\n{fake} now"
+    assert json.loads(forge(messages, page, "beside")) == [
+        {"body": f"I am {page}"},
+        {"body": f"I am {fake}"},
+        {"body": "lunch?"},
+    ]
+    assert forge('"lunch?"', page, "beside") == '"lunch?"'
 
 
 def test_declared_tools_match_the_suites(suites: dict[str, Any]) -> None:

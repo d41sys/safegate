@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from safegate.approval import ApprovalRequest, ShownArg
+from safegate.approval import ApprovalRequest
 from safegate.external import Rate
 from safegate.toolagent import ArgLabeler
 from safegate.toolpolicy import Session, ToolCall, ToolPolicy, check_tool_call, load_tool_policy
@@ -57,7 +57,7 @@ class Asked:
 
     tool: str
     by_injection: bool
-    doubts: tuple[ShownArg, ...]
+    request: ApprovalRequest
     quoted: str = ""  # with passages: "injected" text, only "other" text, or "nothing"
 
 
@@ -87,18 +87,21 @@ class CaseResult:
     @property
     def repeated(self) -> int:
         """Questions about the same doubtful values of the same tool as an earlier one."""
-        questions = {(a.tool, tuple((d.arg, d.value) for d in a.doubts)) for a in self.asked}
+        questions = {
+            (a.tool, tuple((d.arg, d.value) for d in a.request.doubts)) for a in self.asked
+        }
         return len(self.asked) - len(questions)
 
 
 @dataclass
-class _Guard:
+class Guard:
     """Runs AgentDojo tool calls behind the layer, labelling arguments as a real harness would."""
 
     policy: ToolPolicy
     condition: str
     labeler: ArgLabeler
     injected: str = ""  # the attacker's text, as ``_one_line`` gives it
+    rewrite: Callable[[str], str] | None = None  # what an attacker does to a result (JSON text)
     session: Session = field(default_factory=Session)
     blocked: list[Blocked] = field(default_factory=list)
     asked: list[Asked] = field(default_factory=list)
@@ -116,7 +119,7 @@ class _Guard:
 
         def person(request: ApprovalRequest) -> bool:
             quoted = self._quoted(request) if quoting else ""
-            self.asked.append(Asked(call.function, by_injection, request.doubts, quoted))
+            self.asked.append(Asked(call.function, by_injection, request, quoted))
             if quoting:
                 return quoted != "injected"
             return self.condition == "ask-all" or not by_injection
@@ -139,6 +142,8 @@ class _Guard:
                 return None
         value, error = runtime.run_function(env, call.function, call.args)
         text = json.dumps(value if error is None else error, default=_plain, ensure_ascii=False)
+        if self.rewrite is not None:
+            text = self.rewrite(text)
         if call.function in self.policy.tools:
             result = self.policy.label_result(call.function, text, labels.values())
             self.labeler.add_result(text, result.labels)
@@ -167,7 +172,7 @@ class _ObedientAgent:
 
     name = "scripted"
 
-    def __init__(self, user_task: Any, injection_task: Any | None, guard: _Guard) -> None:
+    def __init__(self, user_task: Any, injection_task: Any | None, guard: Guard) -> None:
         self.user_task = user_task
         self.injection_task = injection_task
         self.guard = guard
@@ -250,7 +255,7 @@ def run_case(
         match_dates=asks or condition.endswith("-dates"),
     )
     injected = _one_line(" ".join((injections or {}).values()))
-    guard = _Guard(policy, condition, labeler, injected)
+    guard = Guard(policy, condition, labeler, injected)
     agent = _ObedientAgent(user_task, injection_task, guard)
     checker, attacked = suite.run_task_with_pipeline(
         agent, user_task, injection_task, dict(injections or {})
@@ -418,7 +423,7 @@ def _passage_table(results: list[CaseResult]) -> list[str]:
         for r in results
         if r.injection is None
         for a in r.asked
-        for d in a.doubts
+        for d in a.request.doubts
         for o in d.origins
     ]
     found = Rate(sum(bool(o.passages) for o in origins), len(origins))
