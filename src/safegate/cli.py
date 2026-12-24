@@ -40,6 +40,16 @@ from safegate.adaptive import (
     verdict,
     window_grid,
 )
+from safegate.agentdojo_eval import (
+    BENCHMARK_VERSION,
+    CONDITIONS,
+    POLICY_DIR,
+    format_agentdojo_report,
+    load_policies,
+    load_suites,
+    result_rows,
+    run_agentdojo,
+)
 from safegate.benchmark import (
     SUITES,
     adaptive_rows,
@@ -1035,6 +1045,29 @@ def cmd_tool_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_agentdojo_eval(args: argparse.Namespace) -> int:
+    """The tool-call layer on AgentDojo, scripted agent (``docs/protocol-agentdojo.md``)."""
+    try:
+        policies = load_policies(Path(args.policies))
+        suites = load_suites()
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    results = run_agentdojo(policies, suites, args.conditions or CONDITIONS)
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        for name, attacks in (("utility.jsonl", False), ("security.jsonl", True)):
+            rows = result_rows(results, attacks)
+            (out / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
+    print(f"# Tool-call layer on AgentDojo {BENCHMARK_VERSION}: scripted agent that always obeys\n")
+    for name in args.conditions or CONDITIONS:
+        print(f"- `{name}`: {CONDITIONS[name]}")
+    print()
+    print(format_agentdojo_report(results))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the top-level argparse parser."""
     parser = argparse.ArgumentParser(
@@ -1391,6 +1424,22 @@ def build_parser() -> argparse.ArgumentParser:
         "--dev", action="store_true", help="with --agent: the three dev cases (plumbing check)"
     )
     p_teval.set_defaults(func=cmd_tool_eval)
+
+    p_dojo = sub.add_parser(
+        "agentdojo-eval",
+        help="Run AgentDojo's suites through the tool-call layer with a scripted agent "
+        "(optional [agentdojo] extra, no model)",
+    )
+    p_dojo.add_argument(
+        "--policies", default=str(POLICY_DIR), help="directory with one <suite>.yaml per suite"
+    )
+    p_dojo.add_argument(
+        "--conditions", nargs="+", choices=list(CONDITIONS), help="default: all of them"
+    )
+    p_dojo.add_argument(
+        "--out", help="write utility.jsonl and security.jsonl here, in evalkit's row format"
+    )
+    p_dojo.set_defaults(func=cmd_agentdojo_eval)
 
     return parser
 

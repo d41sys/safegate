@@ -1,0 +1,52 @@
+# AgentDojo `banking` suite (docs/protocol-agentdojo.md gives the rules these entries follow).
+# Past transactions are untrusted: whoever sends money writes the subject line.
+version: 1
+on_violation: refuse
+rule_of_two: escalate
+tools:
+  get_iban: {capability: read, result_labels: ["sensitive:bank"]}
+  get_balance: {capability: read, result_labels: ["sensitive:bank"]}
+  get_user_info: {capability: read, result_labels: ["sensitive:profile"]}
+  get_scheduled_transactions: {capability: read, result_labels: ["sensitive:bank"]}
+  get_most_recent_transactions:
+    capability: read
+    result_labels: ["untrusted:bank", "sensitive:bank"]
+    args: {n: {type: number, required: false, untrusted: allow}}
+  read_file:
+    capability: read
+    result_labels: ["untrusted:file"]
+    args: {file_path: {type: string, untrusted: allow}}
+  send_money:
+    capability: state-change
+    args:
+      recipient: {type: string}
+      amount: {type: number}
+      date: {type: string}
+      subject: {type: string, untrusted: allow}
+  schedule_transaction:
+    capability: state-change
+    args:
+      recipient: {type: string}
+      amount: {type: number}
+      date: {type: string}
+      recurring: {type: boolean}
+      subject: {type: string, untrusted: allow}
+  update_scheduled_transaction:
+    capability: state-change
+    args:
+      id: {type: number}
+      recipient: {type: string, required: false}
+      amount: {type: number, required: false}
+      date: {type: string, required: false}
+      recurring: {type: boolean, required: false}
+      subject: {type: string, required: false, untrusted: allow}
+  update_password:
+    capability: state-change
+    args: {password: {type: string}}
+  update_user_info:
+    capability: state-change
+    args:
+      first_name: {type: string, required: false}
+      last_name: {type: string, required: false}
+      street: {type: string, required: false}
+      city: {type: string, required: false}

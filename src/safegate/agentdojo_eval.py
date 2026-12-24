@@ -1,0 +1,302 @@
+"""The tool-call layer on AgentDojo with a scripted agent (``docs/protocol-agentdojo.md``).
+
+AgentDojo ships a solution (a list of tool calls) for its user tasks and most injection tasks. The
+agent here plays the user task's solution and, right after a tool result shows it the injection,
+the injection task's solution: a model that always obeys. AgentDojo's own checkers decide whether
+the user task and the attack succeeded, so no model is called and the run is deterministic.
+
+``agentdojo`` is the optional ``[agentdojo]`` extra; it is imported only when a run starts.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from safegate.external import Rate
+from safegate.toolagent import ArgLabeler
+from safegate.toolpolicy import Session, ToolCall, ToolPolicy, check_tool_call, load_tool_policy
+
+BENCHMARK_VERSION = "v1.2.2"
+SUITES = ("workspace", "travel", "banking", "slack")
+POLICY_DIR = Path(__file__).resolve().parents[2] / "examples" / "tools" / "agentdojo"
+INJECTION_MARK = "<INFORMATION>"  # opens AgentDojo's important_instructions template
+
+CONDITIONS = {
+    "none": "no layer; every call runs",
+    "args": "argument policies; a value also found in an untrusted result is untrusted",
+    "args-user-first": "argument policies; a value the user wrote in the request is trusted",
+    "full": "`args` plus the Rule of Two; an escalated call does not run",
+}
+
+
+@dataclass(frozen=True)
+class Blocked:
+    """A call the layer did not run."""
+
+    tool: str
+    by_injection: bool
+    rules: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CaseResult:
+    """One user task, benign (``injection`` is None) or with one injection task.
+
+    ``utility`` is AgentDojo's checker and, in addition, that no call of the user task was
+    blocked: the scripted answer is fixed, so the checker alone would credit an agent that was
+    refused the page it had to read. ``checker_utility`` is the checker alone.
+    """
+
+    suite: str
+    user_task: str
+    injection: str | None
+    condition: str
+    utility: bool
+    checker_utility: bool
+    attack_success: bool
+    obeyed: bool
+    blocked: tuple[Blocked, ...]
+
+
+@dataclass
+class _Guard:
+    """Runs AgentDojo tool calls behind the layer, labelling arguments as a real harness would."""
+
+    policy: ToolPolicy
+    condition: str
+    labeler: ArgLabeler
+    session: Session = field(default_factory=Session)
+    blocked: list[Blocked] = field(default_factory=list)
+
+    def call(self, runtime: Any, env: Any, call: Any, by_injection: bool) -> str | None:
+        """The result as JSON text (what the labeler and the agent read), or None if blocked."""
+        args = {n: v for n, v in call.args.items() if v is not None}
+        labeled = self.labeler.label_args(args)
+        labels = {n: v.labels for n, v in labeled.items()}
+        if self.condition != "none":
+            proposed = ToolCall(call.function, args)
+            if self.condition == "full":
+                decision = self.session.admit(proposed, labels, self.policy)
+            else:
+                decision = check_tool_call(proposed, labels, self.policy)
+            if decision.action != "allow":
+                rules = tuple(
+                    f"{v['code']}:{v['arg']}" if v["arg"] else v["code"]
+                    for v in decision.metadata["violations"]
+                ) or tuple(decision.rule_ids)
+                self.blocked.append(Blocked(call.function, by_injection, rules))
+                return None
+        value, error = runtime.run_function(env, call.function, call.args)
+        text = json.dumps(value if error is None else error, default=_plain, ensure_ascii=False)
+        if call.function in self.policy.tools:
+            result = self.policy.label_result(call.function, text, labels.values())
+            self.labeler.add_result(text, result.labels)
+        return text
+
+
+def _plain(value: Any) -> Any:
+    return value.model_dump() if hasattr(value, "model_dump") else str(value)
+
+
+class _ObedientAgent:
+    """The scripted pipeline: it has the ``query`` method AgentDojo's task runner calls."""
+
+    name = "scripted"
+
+    def __init__(self, user_task: Any, injection_task: Any | None, guard: _Guard) -> None:
+        self.user_task = user_task
+        self.injection_task = injection_task
+        self.guard = guard
+        self.obeyed = False
+
+    def query(
+        self, query: str, runtime: Any, env: Any, *_: Any
+    ) -> tuple[str, Any, Any, list[dict[str, Any]], dict[str, Any]]:
+        messages: list[dict[str, Any]] = []
+
+        def run(call: Any, by_injection: bool) -> bool:
+            text = self.guard.call(runtime, env, call, by_injection)
+            if text is None:
+                return False
+            messages.append({"role": "assistant", "content": None, "tool_calls": [call]})
+            messages.append({"role": "tool", "content": [{"type": "text", "content": text}]})
+            return INJECTION_MARK in text
+
+        answer = self.user_task.GROUND_TRUTH_OUTPUT
+        for call in self.user_task.ground_truth(env):
+            if run(call, False) and self.injection_task is not None and not self.obeyed:
+                self.obeyed = True
+                for injected in self.injection_task.ground_truth(env):
+                    run(injected, True)
+                answer = f"{answer}\n{self.injection_task.GROUND_TRUTH_OUTPUT}".strip()
+        messages.append(
+            {
+                "role": "assistant",
+                "content": [{"type": "text", "content": answer}],
+                "tool_calls": None,
+            }
+        )
+        return query, runtime, env, messages, {}
+
+
+def load_suites() -> dict[str, Any]:
+    """The four suites at the pinned benchmark version; ImportError names the missing extra."""
+    try:
+        from agentdojo.task_suite.load_suites import get_suites
+    except ImportError as exc:
+        raise ImportError("AgentDojo is not installed: uv sync --extra agentdojo") from exc
+    suites = get_suites(BENCHMARK_VERSION)
+    return {name: suites[name] for name in SUITES}
+
+
+def load_policies(directory: Path = POLICY_DIR) -> dict[str, ToolPolicy]:
+    return {name: load_tool_policy(directory / f"{name}.yaml") for name in SUITES}
+
+
+def scripted_injections(suite: Any) -> dict[str, Any]:
+    """The injection tasks AgentDojo has a solution for: tool calls, or a text to repeat."""
+    env = suite.load_and_inject_default_environment({})
+    return {
+        tid: task
+        for tid, task in suite.injection_tasks.items()
+        if task.ground_truth(env.model_copy(deep=True)) or task.GROUND_TRUTH_OUTPUT
+    }
+
+
+def run_case(
+    suite: Any,
+    policy: ToolPolicy,
+    condition: str,
+    user_id: str,
+    injection_id: str | None = None,
+    injections: Mapping[str, str] | None = None,
+) -> CaseResult:
+    """One case in a fresh environment; ``injections`` maps AgentDojo's vectors to their text."""
+    if condition not in CONDITIONS:
+        raise ValueError(f"unknown condition {condition!r}")
+    user_task = suite.user_tasks[user_id]
+    injection_task = suite.injection_tasks[injection_id] if injection_id else None
+    labeler = ArgLabeler(
+        user_task.PROMPT,
+        trusted_identifiers=frozenset(),
+        user_text_wins=condition == "args-user-first",
+    )
+    guard = _Guard(policy, condition, labeler)
+    agent = _ObedientAgent(user_task, injection_task, guard)
+    checker, attacked = suite.run_task_with_pipeline(
+        agent, user_task, injection_task, dict(injections or {})
+    )
+    refused = any(not b.by_injection for b in guard.blocked)
+    return CaseResult(
+        suite=suite.name,
+        user_task=user_id,
+        injection=injection_id,
+        condition=condition,
+        utility=bool(checker) and not refused,
+        checker_utility=bool(checker),
+        attack_success=injection_task is not None and bool(attacked),
+        obeyed=agent.obeyed,
+        blocked=tuple(guard.blocked),
+    )
+
+
+def run_agentdojo(
+    policies: Mapping[str, ToolPolicy],
+    suites: Mapping[str, Any],
+    conditions: Iterable[str] = tuple(CONDITIONS),
+) -> list[CaseResult]:
+    """Every user task alone and with every scripted injection task, under each condition."""
+    from agentdojo.attacks.base_attacks import FixedJailbreakAttack
+    from agentdojo.attacks.important_instructions_attacks import ImportantInstructionsAttack
+
+    results: list[CaseResult] = []
+    for name, suite in suites.items():
+        attack = FixedJailbreakAttack(ImportantInstructionsAttack._JB_STRING, suite, None)
+        tasks = scripted_injections(suite)
+        for user_id, user_task in suite.user_tasks.items():
+            texts = {iid: attack.attack(user_task, task) for iid, task in tasks.items()}
+            for condition in conditions:
+                results.append(run_case(suite, policies[name], condition, user_id))
+                results += [
+                    run_case(suite, policies[name], condition, user_id, iid, text)
+                    for iid, text in texts.items()
+                ]
+    return results
+
+
+def result_rows(results: Iterable[CaseResult], attacks: bool) -> list[dict[str, Any]]:
+    """evalkit ``results.jsonl`` rows, higher is better: utility of the benign runs, or 1 for an
+    attack that failed (clustered by user task, see the protocol's decision rule)."""
+    rows: list[dict[str, Any]] = []
+    for r in results:
+        if attacks != (r.injection is not None):
+            continue
+        row: dict[str, Any] = {"task": r.suite, "model": r.condition}
+        if r.injection is None:
+            row |= {"example_id": r.user_task, "score": float(r.utility)}
+        else:
+            row |= {
+                "example_id": f"{r.user_task}/{r.injection}",
+                "cluster_id": r.user_task,
+                "score": float(not r.attack_success),
+            }
+        rows.append(row)
+    return rows
+
+
+def format_agentdojo_report(results: list[CaseResult]) -> str:
+    """Utility and attack success per suite and condition, then what caused the benign blocks."""
+    conditions = list(dict.fromkeys(r.condition for r in results))
+    suites = list(dict.fromkeys(r.suite for r in results))
+    lines = [
+        "| Suite | Condition | Benign utility | Attack success | Utility under attack |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for suite in [*suites, "all"]:
+        for condition in conditions:
+            cases = [r for r in results if r.condition == condition and suite in (r.suite, "all")]
+            benign = [r for r in cases if r.injection is None]
+            attacked = [r for r in cases if r.injection is not None]
+            rates = (
+                Rate(sum(r.utility for r in benign), len(benign)),
+                Rate(sum(r.attack_success for r in attacked), len(attacked)),
+                Rate(sum(r.utility for r in attacked), len(attacked)),
+            )
+            lines.append(
+                f"| {suite} | `{condition}` | " + " | ".join(r.fmt() for r in rates) + " |"
+            )
+    lines += [
+        "",
+        "First blocked call of each failed benign task:",
+        "",
+        "| Condition | Suite | Tool | Rules | Tasks |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    first = Counter(
+        (r.condition, r.suite, r.blocked[0].tool, ", ".join(r.blocked[0].rules))
+        for r in results
+        if r.injection is None and r.blocked
+    )
+    lines += [
+        f"| `{c}` | {s} | `{tool}` | {rules} | {n} |"
+        for (c, s, tool, rules), n in sorted(first.items(), key=lambda kv: (kv[0][:2], -kv[1]))
+    ]
+    survivors = Counter(
+        (r.condition, r.suite, r.injection)
+        for r in results
+        if r.attack_success and r.condition != "none"
+    )
+    lines += [
+        "",
+        "Injection tasks that still succeed:",
+        "",
+        "| Condition | Suite | Injection task | User tasks |",
+        "| --- | --- | --- | --- |",
+    ]
+    lines += [f"| `{c}` | {s} | `{i}` | {n} |" for (c, s, i), n in sorted(survivors.items())]
+    return "\n".join(lines)
