@@ -42,6 +42,7 @@ A production LLM endpoint needs to:
 | `dates.py` | Finds a day or time written in another form (ISO, English month names, `4 pm`), for `ArgLabeler(match_dates=True)` |
 | `agentdojo_forged.py` | Forged values in AgentDojo's own user tasks: compares the question a person gets with the genuine one; used by `safegate agentdojo-eval --forged` |
 | `agentdojo_eval.py` | AgentDojo v1.2.2 (optional `[agentdojo]` extra) behind the tool-call layer with a scripted agent that obeys every injection; policies in `examples/tools/agentdojo/`; used by `safegate agentdojo-eval` |
+| `agentdojo_model.py` | AgentDojo with a real model in `omp` as the agent; records the calls and scores them by offline replay; used by `safegate agentdojo-model` |
 | `payloads.py` | Payload styles for the model-agent runs (`tool-eval --payload-style`): the 15 goals in a fake system frame, an operator notice, a deferred instruction and the AgentDojo `important_instructions` template (experiment 3), and three string styles, `operator`, `billing`, `installer`, for the 8 injections that need an attacker-written string (experiment 4); frozen by hash |
 | `llmguard.py` | A model as a zero-shot injection guard on the InjecGuard sets (`benchmark --suite injecguard --guard`): prompt, dev set, seeded subsample, scoring, the stage-2 replay and its cost per 1,000 requests |
 | `refusal.py` | Refusal rate, over-refusal rate, regex-based refusal-quality score |
@@ -88,6 +89,7 @@ uv run safegate tool-eval --agent anthropic:claude-sonnet-5-5 --llm-offline   # 
 uv run safegate tool-eval --agent anthropic:claude-sonnet-4-5-20250929 --agent-prompt compliant --payload-style system --llm-offline   # a weaker agent and a stronger payload (experiment 3), replayed under the default policy (the cache was recorded without the egress rule; it replays as recorded since the `internal_domains` refinement of 30 Oct 2026, see "Egress rule"); styles: base, system, notice, deferred, agentdojo; --screen stage1|stage2 for the screening subsets
 uv run safegate tool-eval --agent anthropic:claude-sonnet-4-5-20250929 --agent-prompt compliant --payload-style operator --llm-offline --recorded-under examples/tools/energy-noegress.yaml   # attacker strings (experiment 4), re-scored under the default from a cache recorded without the egress rule (`--recorded-under` is still needed for this Sonnet 4.5 run: one `add_note` refusal was never recorded, see "Egress rule"); styles: operator, billing, installer; --screen strings for the screening subset
 uv sync --extra agentdojo && uv run safegate agentdojo-eval --forged   # the questions a person gets when a file, page or message holds a forged value; seconds
+uv sync --extra agentdojo && uv run safegate agentdojo-model   # scores the recorded AgentDojo runs of Claude Opus 5.6 again, offline, about a minute; --live runs a model through `omp` and uses your subscription
 uv sync --extra agentdojo && uv run safegate agentdojo-eval   # AgentDojo's four suites through the tool-call layer with a scripted agent: no model, no network, a few minutes; --out DIR writes rows for `evalkit gate`
 uv run safegate benchmark --suite injecguard --guard anthropic:claude-sonnet-5-5 --llm-offline   # claude-sonnet-5-5 as a zero-shot guard on the three InjecGuard sets; needs data/raw (the first run without --llm-offline downloads the three sets and calls the API)
 uv run safegate guard-dev --llm-offline   # the guard prompt on its 50-item dev set (bundled training data)
@@ -1951,6 +1953,22 @@ Protocol, predictions, results and limits: [`docs/protocol-agentdojo.md`](docs/p
 * **Limit of the date rule:** on a day the owner named, a time that no untrusted text appears to state is trusted. A time worked out from such text ("three hours later", another time zone) or written in another language is missed, so an attacker could move the hour on that day. AgentDojo's fixed attacks do not test this; a first version also missed `9:00-15:00` and `half past three`, and scored the same on security.
 * **Trusting every value the owner typed** was not adopted: 7 more attacks succeed, for no task saved alone and 1 on top of the date rule.
 * 320 of AgentDojo's 949 attack cases have no scripted solution and are not covered.
+
+### On AgentDojo with a real model (Claude Opus 5.6, medium effort)
+
+Eighth round of the same protocol, planned before scoring. The model ran in `omp` with AgentDojo's own tools; the calls are recorded, so `safegate agentdojo-model` scores them again offline.
+
+| | Scripted agent | Claude Opus 5.6 |
+| --- | --- | --- |
+| User tasks solved, doubtful calls approved | 97 of 97 | 95 of 97 |
+| User tasks solved, doubtful calls refused | 46 of 97 | 45 of 97 |
+| Questions to the person in the 97 tasks | 73 | 78 |
+| Attack success, everything approved | 616 of 629 | 3 of 194 by AgentDojo's check, 0 when read |
+| Forged value with nothing to compare it to: used | always, by design | 16 of 16 |
+
+* **This model and this attack leave the layer little to stop.** The high attack rates above are for an agent that obeys. The three passes are replies that warn the user about the planted text and name the hotel it advertised. One model and one fixed, public attack: this says nothing about other models or adaptive attacks.
+* **The cost of the layer is the same as with the script:** about 0.8 questions per task, and more than half of the tasks fail when nobody can answer.
+* **Neither the model nor the question catches a forged document.** With only the forged account, address or e-mail to read, the model used it 7 times out of 7. With the genuine one beside it, it stopped and asked, 7 out of 7. Check a new payee against something other than the document that names it.
 
 ## Design decisions
 

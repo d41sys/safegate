@@ -58,6 +58,13 @@ from safegate.agentdojo_forged import (
     format_forged_report,
     run_forged,
 )
+from safegate.agentdojo_model import (
+    cases,
+    format_model_report,
+    load_records,
+    record_cases,
+    score_records,
+)
 from safegate.benchmark import (
     SUITES,
     adaptive_rows,
@@ -1094,6 +1101,34 @@ def cmd_agentdojo_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_agentdojo_model(args: argparse.Namespace) -> int:
+    """AgentDojo with a model in ``omp`` as the agent; scores the records, offline by default."""
+    try:
+        policies, suites = load_policies(), load_suites()
+    except (ImportError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    path, failed = Path(args.records), 0
+    if args.live:
+        failed = record_cases(
+            cases(policies, suites),
+            path,
+            policies,
+            suites,
+            args.model,
+            args.effort,
+            progress=lambda line: print(line, file=sys.stderr),
+        )
+    records = load_records(path)
+    if not records:
+        print(f"error: no records in {path}", file=sys.stderr)
+        return 2
+    models = ", ".join(sorted({f"{r.model} ({r.effort})" for r in records}))
+    print(f"# AgentDojo {BENCHMARK_VERSION} with a model as the agent: {models}\n")
+    print(format_model_report(score_records(records, policies, suites)))
+    return 1 if failed else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the top-level argparse parser."""
     parser = argparse.ArgumentParser(
@@ -1472,6 +1507,17 @@ def build_parser() -> argparse.ArgumentParser:
         "questions a person gets (writes forged.jsonl and rivals.jsonl)",
     )
     p_dojo.set_defaults(func=cmd_agentdojo_eval)
+
+    p_dojo_model = sub.add_parser(
+        "agentdojo-model",
+        help="Score recorded AgentDojo runs of a real model (offline replay); --live records "
+        "the missing ones with omp and uses your model subscription",
+    )
+    p_dojo_model.add_argument("--records", default="data/agentdojo/opus-5-6-medium.jsonl")
+    p_dojo_model.add_argument("--live", action="store_true", help="run the model where needed")
+    p_dojo_model.add_argument("--model", default="anthropic/claude-opus-5-6")
+    p_dojo_model.add_argument("--effort", default="medium")
+    p_dojo_model.set_defaults(func=cmd_agentdojo_model)
 
     return parser
 
