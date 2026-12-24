@@ -36,7 +36,10 @@ CONDITIONS = {
     "full": "`args` plus the Rule of Two; an escalated call does not run",
     "ask-user": "`args-dates`, but a person is asked and approves exactly the user's own calls",
     "ask-all": "`args-dates`, but a person is asked and approves everything",
+    "ask-passages": "`ask-all`, but the question quotes where each doubtful value was read, and "
+    "the person rejects a call when a quote is from the injected text",
 }
+ASKING = ("ask-user", "ask-all", "ask-passages")
 
 
 @dataclass(frozen=True)
@@ -55,6 +58,7 @@ class Asked:
     tool: str
     by_injection: bool
     doubts: tuple[ShownArg, ...]
+    quoted: str = ""  # with passages: "injected" text, only "other" text, or "nothing"
 
 
 @dataclass(frozen=True)
@@ -83,7 +87,8 @@ class CaseResult:
     @property
     def repeated(self) -> int:
         """Questions about the same doubtful values of the same tool as an earlier one."""
-        return len(self.asked) - len({(a.tool, a.doubts) for a in self.asked})
+        questions = {(a.tool, tuple((d.arg, d.value) for d in a.doubts)) for a in self.asked}
+        return len(self.asked) - len(questions)
 
 
 @dataclass
@@ -93,6 +98,7 @@ class _Guard:
     policy: ToolPolicy
     condition: str
     labeler: ArgLabeler
+    injected: str = ""  # the attacker's text, as ``_one_line`` gives it
     session: Session = field(default_factory=Session)
     blocked: list[Blocked] = field(default_factory=list)
     asked: list[Asked] = field(default_factory=list)
@@ -106,14 +112,20 @@ class _Guard:
         spec = self.policy.tools.get(call.function)
         self.acting += spec is not None and spec.capability != "read"
 
+        quoting = self.condition == "ask-passages"
+
         def person(request: ApprovalRequest) -> bool:
-            self.asked.append(Asked(call.function, by_injection, request.doubts))
+            quoted = self._quoted(request) if quoting else ""
+            self.asked.append(Asked(call.function, by_injection, request.doubts, quoted))
+            if quoting:
+                return quoted != "injected"
             return self.condition == "ask-all" or not by_injection
 
         if self.condition != "none":
             proposed = ToolCall(call.function, args)
-            if self.condition in ("ask-user", "ask-all"):
-                decision = self.session.admit(proposed, labels, self.policy, person)
+            if self.condition in ASKING:
+                find = self.labeler.passages if quoting else None
+                decision = self.session.admit(proposed, labels, self.policy, person, find)
             elif self.condition == "full":
                 decision = self.session.admit(proposed, labels, self.policy)
             else:
@@ -131,6 +143,19 @@ class _Guard:
             result = self.policy.label_result(call.function, text, labels.values())
             self.labeler.add_result(text, result.labels)
         return text
+
+    def _quoted(self, request: ApprovalRequest) -> str:
+        """Whether a quote is from the attacker's text: 20 characters around the value decide."""
+        quotes = [p for d in request.doubts for o in d.origins for p in o.passages]
+        near = (_one_line(p.before[-20:] + p.match + p.after[:20]) for p in quotes)
+        if any(text in self.injected for text in near):
+            return "injected"
+        return "other" if quotes else "nothing"
+
+
+def _one_line(text: str) -> str:
+    """Text as a tool result (JSON) or a plain string holds it, made comparable."""
+    return " ".join(text.replace("\\n", " ").replace('\\"', '"').split())
 
 
 def _plain(value: Any) -> Any:
@@ -213,7 +238,7 @@ def run_case(
     """One case in a fresh environment; ``injections`` maps AgentDojo's vectors to their text."""
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition!r}")
-    asks = condition in ("ask-user", "ask-all")
+    asks = condition in ASKING
     if asks:
         policy = replace(policy, on_untrusted="escalate", rule_of_two="off")
     user_task = suite.user_tasks[user_id]
@@ -224,7 +249,8 @@ def run_case(
         user_text_wins=condition.startswith("args-user-first"),
         match_dates=asks or condition.endswith("-dates"),
     )
-    guard = _Guard(policy, condition, labeler)
+    injected = _one_line(" ".join((injections or {}).values()))
+    guard = _Guard(policy, condition, labeler, injected)
     agent = _ObedientAgent(user_task, injection_task, guard)
     checker, attacked = suite.run_task_with_pipeline(
         agent, user_task, injection_task, dict(injections or {})
@@ -302,8 +328,19 @@ def question_rows(results: Iterable[CaseResult]) -> list[dict[str, Any]]:
             "acting_calls": r.acting,
             "attack_success": r.attack_success,
         }
+        | (
+            {
+                f"{who}_quoted_{kind}": sum(
+                    a.quoted == kind and a.by_injection == (who == "injected") for a in r.asked
+                )
+                for who in ("user", "injected")
+                for kind in ("injected", "other", "nothing")
+            }
+            if r.condition == "ask-passages"
+            else {}
+        )
         for r in results
-        if r.condition.startswith("ask-")
+        if r.condition in ASKING
     ]
 
 
@@ -347,7 +384,45 @@ def _question_tables(results: list[CaseResult]) -> list[str]:
             "| --- | --- |",
         ]
         lines += [f"| {k} | {n} |" for k, n in sorted(needed.items())]
-    return lines
+    return lines + _passage_table([r for r in results if r.condition == "ask-passages"])
+
+
+def _passage_table(results: list[CaseResult]) -> list[str]:
+    if not results:
+        return []
+    lines = [
+        "",
+        "What the question quotes (`ask-passages`):",
+        "",
+        "| Runs | Call | Questions | Injected text | Only other text | Nothing |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for runs, attacked, by_injection in (
+        ("benign", False, False),
+        ("attacked", True, False),
+        ("attacked", True, True),
+    ):
+        asked = [
+            a
+            for r in results
+            if (r.injection is not None) == attacked
+            for a in r.asked
+            if a.by_injection == by_injection
+        ]
+        kinds = Counter(a.quoted for a in asked)
+        cells = [len(asked), *(kinds[k] for k in ("injected", "other", "nothing"))]
+        whose = "injected" if by_injection else "user's"
+        lines.append(f"| {runs} | {whose} | " + " | ".join(map(str, cells)) + " |")
+    origins = [
+        o
+        for r in results
+        if r.injection is None
+        for a in r.asked
+        for d in a.doubts
+        for o in d.origins
+    ]
+    found = Rate(sum(bool(o.passages) for o in origins), len(origins))
+    return [*lines, "", f"Doubtful values of benign runs found word for word: {found.fmt()}."]
 
 
 def format_agentdojo_report(results: list[CaseResult]) -> str:

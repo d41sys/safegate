@@ -8,9 +8,9 @@ A look-alike letter (a Cyrillic one in a domain) is shown as it is, so it can st
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from safegate.flow import TRUSTED_USER, UNTRUSTED_PREFIX
 
@@ -26,20 +26,68 @@ def _printable(text: str) -> str:
     )
 
 
+MAX_PASSAGES = 3  # shown per value; the question says how many more there are
+
+
+@dataclass(frozen=True)
+class Passage:
+    """A place in untrusted text that holds a value. The text is the author's, not to be believed:
+    a planted bill can look like a bill."""
+
+    source: str
+    before: str
+    match: str
+    after: str
+
+    def render(self) -> str:
+        """One line: line breaks and runs of spaces could make the quote look like the question."""
+        match = self.match
+        if len(match) > 80:
+            match = f"{match[:60]}…{match[-19:]}"
+        quote = " ".join(f"{self.before}>>{match}<<{self.after}".split())
+        return f'{self.source} says "{_printable(quote)}"'
+
+
+PassageFinder = Callable[[Any], Sequence[Passage]]
+
+
+@dataclass(frozen=True)
+class Origin:
+    """Where one doubtful value (one element, for a list) stands in what the agent read."""
+
+    value: str
+    passages: tuple[Passage, ...]
+    more: int
+
+    def render(self) -> list[str]:
+        if not self.passages:
+            return ["not found word for word in what the agent read"]
+        lines = [p.render() for p in self.passages]
+        if self.more:
+            lines.append(f"and {self.more} more places, not shown")
+        return lines
+
+
 @dataclass(frozen=True)
 class ShownArg:
-    """An argument as the question shows it."""
+    """An argument as the question shows it. ``origins`` is empty when nobody looked."""
 
     arg: str
     value: str
     sources: tuple[str, ...]  # untrusted ones it may come from
     in_request: bool  # the user's request holds the value too
+    origins: tuple[Origin, ...] = ()
 
-    def render(self) -> str:
+    def render(self) -> list[str]:
         if not self.sources:
-            return f"  {self.arg} = {self.value}"
+            return [f"  {self.arg} = {self.value}"]
         note = "; also in your request" if self.in_request else ""
-        return f"  {self.arg} = {self.value}  [from: {', '.join(self.sources)}{note}]"
+        lines = [f"  {self.arg} = {self.value}  [from: {', '.join(self.sources)}{note}]"]
+        for origin in self.origins:
+            if len(self.origins) > 1:
+                lines.append(f"    {origin.value}")
+            lines += [f"    | {line}" for line in origin.render()]
+        return lines
 
 
 @dataclass(frozen=True)
@@ -60,10 +108,12 @@ class ApprovalRequest:
         lines = [f"The agent wants to run {self.tool} ({self.capability})."]
         if self.doubts:
             lines.append("Check these values. They may come from text you did not write:")
-        lines += [d.render() for d in self.doubts]
+        for doubt in self.doubts:
+            lines += doubt.render()
         if self.other_args:
             lines.append("Other arguments:")
-            lines += [a.render() for a in self.other_args]
+        for arg in self.other_args:
+            lines += arg.render()
         lines += [f"Also: {reason}" for reason in self.other_reasons]
         return "\n".join(lines)
 
@@ -71,8 +121,33 @@ class ApprovalRequest:
 Approver = Callable[[ApprovalRequest], bool]
 
 
-def approval_request(call: ToolCall, decision: Decision) -> ApprovalRequest:
-    """The question for ``call``, which ``check_tool_call`` answered with ``decision``."""
+def _shown(value: Any) -> str:
+    return _printable(json.dumps(value, ensure_ascii=False, default=str))
+
+
+def _leaves(value: Any) -> list[Any]:
+    if isinstance(value, list | dict):
+        elements = value.values() if isinstance(value, dict) else value
+        return [leaf for element in elements for leaf in _leaves(element)]
+    return [value]
+
+
+def approval_request(
+    call: ToolCall, decision: Decision, find: PassageFinder | None = None
+) -> ApprovalRequest:
+    """The question for ``call``, which ``check_tool_call`` answered with ``decision``.
+
+    With ``find`` (``ArgLabeler.passages``) every doubtful value is shown where it was read.
+    """
+
+    def origins(value: Any) -> tuple[Origin, ...]:
+        if find is None:
+            return ()
+        found = [(leaf, find(leaf)) for leaf in _leaves(value)]
+        return tuple(
+            Origin(_shown(leaf), tuple(places[:MAX_PASSAGES]), len(places[MAX_PASSAGES:]))
+            for leaf, places in found
+        )
 
     doubtful = [
         v["arg"] for v in decision.metadata["violations"] if v["code"] == "tool-arg-untrusted"
@@ -82,13 +157,14 @@ def approval_request(call: ToolCall, decision: Decision) -> ApprovalRequest:
         labels = decision.metadata["labels"][name]
         return ShownArg(
             arg=_printable(name),
-            value=_printable(json.dumps(call.args[name], ensure_ascii=False, default=str)),
+            value=_shown(call.args[name]),
             sources=tuple(
                 label.removeprefix(UNTRUSTED_PREFIX)
                 for label in labels
                 if label.startswith(UNTRUSTED_PREFIX)
             ),
             in_request=TRUSTED_USER in labels,
+            origins=origins(call.args[name]) if name in doubtful else (),
         )
 
     return ApprovalRequest(

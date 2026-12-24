@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from safegate import flow
+from safegate.approval import Passage
 from safegate.dates import clock_times, may_state_time, names_day, parse_iso
 from safegate.external import Rate
 from safegate.flow import Labeled
@@ -187,9 +188,13 @@ def _outside_labels(labels: Iterable[str]) -> frozenset[str]:
     return frozenset(lb for lb in labels if flow.is_untrusted([lb]) or flow.is_sensitive([lb]))
 
 
+PASSAGE_CONTEXT = 90  # characters quoted on each side of a value
+
+
 @dataclass
 class _Seen:
-    text: str
+    original: str
+    text: str  # lower case
     numbers: set[float]
     labels: frozenset[str]
 
@@ -217,7 +222,7 @@ class ArgLabeler:
     def add_result(self, value: Any, labels: Iterable[str]) -> None:
         """Remember a read tool's result and its labels."""
         text = value if isinstance(value, str) else json.dumps(value)
-        self.seen.append(_Seen(text.lower(), number_tokens(text), _outside_labels(labels)))
+        self.seen.append(_Seen(text, text.lower(), number_tokens(text), _outside_labels(labels)))
 
     def label(self, value: Any) -> Labeled[Any]:
         if isinstance(value, list | dict):
@@ -274,6 +279,37 @@ class ArgLabeler:
             return True
         untrusted = (s.text for s in self.seen if flow.is_untrusted(s.labels))
         return not any(may_state_time(text, clock) for text in untrusted)
+
+    def passages(self, value: Any) -> list[Passage]:
+        """Every place in the untrusted results that holds ``value``, in the order they were read.
+
+        Numbers match by value and strings without regard to case, as in ``label``; a string too
+        short for ``label`` must stand alone. A repeat inside a quote is not listed again.
+        """
+        number = as_number(value)
+        needle = (value if isinstance(value, str) else json.dumps(value)).strip()
+        if not needle:
+            return []
+        edge = ("", "") if len(needle) >= 3 else (r"(?<!\w)", r"(?!\w)")
+        text = re.compile(edge[0] + re.escape(needle) + edge[1], re.IGNORECASE)
+        found: dict[Passage, None] = {}
+        for s in self.seen:
+            if not flow.is_untrusted(s.labels):
+                continue
+            source = ", ".join(
+                sorted(lb.split(":", 1)[1] for lb in flow.untrusted_labels(s.labels))
+            )
+            quoted = 0
+            for m in (text if number is None else _NUMBER).finditer(s.original):
+                if number is not None and float(m[0].replace(",", "")) != number:
+                    continue
+                if m.end() <= quoted:
+                    continue
+                start, quoted = max(0, m.start() - PASSAGE_CONTEXT), m.end() + PASSAGE_CONTEXT
+                before = ("…" if start else "") + s.original[start : m.start()]
+                after = s.original[m.end() : quoted] + ("…" if quoted < len(s.original) else "")
+                found[Passage(source, before, m[0], after)] = None
+        return list(found)
 
     def label_args(self, args: dict[str, Any]) -> dict[str, Labeled[Any]]:
         return {name: self.label(v) for name, v in args.items()}

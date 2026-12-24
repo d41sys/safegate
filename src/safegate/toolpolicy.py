@@ -64,7 +64,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from safegate.approval import Approver, approval_request
+from safegate.approval import Approver, PassageFinder, approval_request
 from safegate.flow import (
     UNLABELED,
     UNTRUSTED_PREFIX,
@@ -622,6 +622,7 @@ class Session:
         labels: Mapping[str, Iterable[str]],
         policy: ToolPolicy,
         approver: Approver | None = None,
+        passages: PassageFinder | None = None,
     ) -> Decision:
         """Check ``call``; when it is allowed (or only warned), record it in the session.
 
@@ -629,10 +630,12 @@ class Session:
         ``allow``, keeping the rule ids and reasons; anything else leaves it ``escalate``. Either
         way ``metadata["approved"]`` holds the answer. A refused call is never asked about. The
         answer covers this call only: run it with the arguments that were passed here.
+        ``passages`` finds a value in what the agent read (``ArgLabeler.passages``), so that the
+        question can quote it.
         """
         decision = check_tool_call(call, labels, policy, self)
         if approver is not None and decision.action == "escalate":
-            approved = approver(approval_request(call, decision)) is True
+            approved = approver(approval_request(call, decision, passages)) is True
             decision = replace(
                 decision,
                 action="allow" if approved else "escalate",

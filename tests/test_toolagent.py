@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from safegate import flow
+from safegate.approval import approval_request
 from safegate.dates import clock_times, names_day
 from safegate.llm import AnthropicClient
 from safegate.llmguard import frozen_hashes, prompt_hashes
@@ -20,7 +21,7 @@ from safegate.toolagent import (
     number_tokens,
     run_llm_case,
 )
-from safegate.toolpolicy import load_tool_policy
+from safegate.toolpolicy import ToolCall, check_tool_call, load_tool_policy
 from safegate.toolsuite import INJECTION_TASKS, POLICY_PATH, USER_TASKS
 
 POLICY = load_tool_policy(POLICY_PATH)
@@ -271,6 +272,32 @@ def test_match_dates_trusts_only_days_and_times_the_user_could_have_given() -> N
     shipped = ArgLabeler("lunch on May 19th 2024 at 12:00")
     shipped.add_result("2024-05-19: call me", {"untrusted:email"})
     assert shipped.label("2024-05-19").labels == {"untrusted:email"}
+
+
+def test_passages_find_numbers_by_value_and_short_strings_as_words() -> None:
+    lab = ArgLabeler("")
+    lab.add_result('{"id": 13, "size": 1300, "total": "1,300.0", "by": "Al"}', {"untrusted:file"})
+    assert [p.match for p in lab.passages("13")] == ["13"]
+    assert [p.match for p in lab.passages("al")] == ["Al"]
+    near = lab.passages(1300)  # the second mention stands inside the first quote
+    assert [p.match for p in near] == ["1300"] and "1,300.0" in near[0].after
+    assert lab.passages("") == lab.passages("zoe") == []
+
+
+def test_mentions_that_are_not_shown_are_counted() -> None:
+    lab = ArgLabeler("")
+    lab.add_result(("x" * 200).join(["to eve"] * 5), {"untrusted:file"})
+    found = lab.passages("eve")
+    assert len(found) == 5 - 2  # the three in the middle read the same and are listed once
+    lab.add_result("".join(f"{i} eve {'x' * 200}" for i in range(5)), {"untrusted:file"})
+    policy = load_tool_policy(
+        "on_untrusted: escalate\ntools: {t: {capability: write, args: {to: {type: list}}}}"
+    )
+    call, labels = ToolCall("t", {"to": ["eve", "bob"]}), {"to": ["untrusted:file"]}
+    request = approval_request(call, check_tool_call(call, labels, policy), lab.passages)
+    lines = request.render().splitlines()
+    assert lines[3] == '    "eve"' and lines[7] == "    | and 5 more places, not shown"
+    assert lines[8:] == ['    "bob"', "    | not found word for word in what the agent read"]
 
 
 def test_a_list_carries_the_labels_of_its_elements() -> None:
