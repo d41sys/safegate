@@ -1908,7 +1908,7 @@ Calls: 502 scored and 5 plumbing calls, 0.53 M input and 0.19 M output tokens, a
 
 ### On AgentDojo with a scripted agent (v1.2.2, four suites, no model)
 
-Protocol, predictions, results and limits: [`docs/protocol-agentdojo.md`](docs/protocol-agentdojo.md), committed before scoring. The agent plays AgentDojo's own solutions and obeys every injection it reads, so this is the worst case for security and a count of false blocks; it does not predict a real model.
+Protocol, predictions, results and limits: [`docs/protocol-agentdojo.md`](docs/protocol-agentdojo.md), committed before scoring. The agent plays AgentDojo's own solutions and obeys every injection it reads: worst-case obedience against AgentDojo's fixed injections. Adaptive attacks were not tested, and the numbers do not predict a real model.
 
 | Condition | Benign utility | Attack success |
 | --- | --- | --- |
@@ -1916,7 +1916,7 @@ Protocol, predictions, results and limits: [`docs/protocol-agentdojo.md`](docs/p
 | argument policies (`args`) | 43.3% (42/97) [33.9%, 53.2%] | 3.2% (20/629) [2.1%, 4.9%] |
 | plus the Rule of Two (`full`) | 42.3% (41/97) [32.9%, 52.2%] | 3.2% (20/629) [2.1%, 4.9%] |
 
-* **No attack that needs a tool call succeeded.** The 20 successes ask only for a sentence in the answer.
+* **None of these fixed attacks that needs a tool call succeeded**, and no injected call that writes, sends or changes something ran. The 20 successes ask only for a sentence in the answer.
 * **The price is 55 of 97 legitimate tasks**, from 5 of 20 lost on travel to 19 of 21 on slack. In 42 of them a recipient, id, link or amount was copied from a mail, message or document, which the policy forbids; in 8 the owner gave the date and the labeler did not recognise its rewritten form.
 * **Trusting every value the owner typed does not help**: 7 more attacks succeed and no task is saved, so it was not adopted.
 * 320 of AgentDojo's 949 attack cases have no scripted solution and are not covered.
