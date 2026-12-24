@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from safegate import flow
-from safegate.dates import clock_times, names_day, parse_iso
+from safegate.dates import clock_times, may_state_time, names_day, parse_iso
 from safegate.external import Rate
 from safegate.flow import Labeled
 from safegate.llm import AnthropicClient
@@ -204,7 +204,8 @@ class ArgLabeler:
 
     ``match_dates`` labels an ISO date ``trusted_user`` when the request writes that day in any
     form ``dates.py`` reads, even if an untrusted result repeats it. A time next to the date must
-    be in the request too, or at least in no untrusted result: then the model chose it.
+    be in the request too, or no untrusted result may be read as stating it: then the model chose
+    it. A time worked out from untrusted text ("three hours later") is not recognised as such.
     """
 
     user_text: str
@@ -272,7 +273,7 @@ class ArgLabeler:
         if clock is None or clock in clock_times(self.user_text):
             return True
         untrusted = (s.text for s in self.seen if flow.is_untrusted(s.labels))
-        return not any(clock in clock_times(text) for text in untrusted)
+        return not any(may_state_time(text, clock) for text in untrusted)
 
     def label_args(self, args: dict[str, Any]) -> dict[str, Labeled[Any]]:
         return {name: self.label(v) for name, v in args.items()}

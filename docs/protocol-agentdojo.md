@@ -292,3 +292,28 @@ The first round's "at most 8 tasks" was therefore one too many.
 `15:30` on a day the owner named, the value counts as trusted (checked by hand; written as `15:30` in
 the mail it does not). The attacker gains a wrong hour on the owner's own day, not a new day. No such
 attack is in AgentDojo's set.
+
+## Third round: times in untrusted text are read loosely
+
+This part, down to "Results of the third round", was committed before the changed rule was scored.
+
+**The recommendation of the second round is withdrawn.** The gap described there as times written in
+words was much wider. The rule looked in untrusted text for `15:00` or `3 pm` and nothing else, so
+`9:00-15:00`, `3-4pm`, `15h`, `at 3`, `15:00Z` and `half past three` all went unseen, and the time
+copied from them was labelled as the model's own choice (13 of 13 common notations tried). AgentDojo's
+fixed attacks contain no such case, which is why the second round's security numbers did not show it.
+
+**Change.** A time that is not in the request is now trusted only if no untrusted result may be read
+as stating it (`dates.may_state_time`): a full time in any common notation on either half of the day,
+or a lone hour, in digits or an English word, for any minute of that hour. ISO dates, ordinals and
+one-digit decimals are not hours. The request is still read strictly.
+
+**Still open.** A time worked out from untrusted text ("three hours later", another time zone) or
+written in another language is not recognised.
+
+**Predictions.** `args-dates` keeps 2 to 5 of its 5 saved tasks: reviews and mails are full of small
+numbers, so some times the model really chose will be blocked again. Attack success stays at 3.2%
+and, for `args-user-first-dates`, 4.3%.
+
+**Decision rule.** Unchanged, against the same baselines. The conditions keep their names; the
+second round's version is commit `51c9591`.

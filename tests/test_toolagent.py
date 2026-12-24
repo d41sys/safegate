@@ -226,6 +226,39 @@ def test_clock_times_read_both_notations() -> None:
     assert clock_times(text) == {time(12), time(16), time(9, 30), time(0), time(18, 45)}
 
 
+@pytest.mark.parametrize(
+    ("mail", "clock"),
+    [
+        ("9:00-15:00", "15:00"),
+        ("3pm-4pm", "16:00"),
+        ("3-4pm", "15:00"),
+        ("14:00\u201315:00", "15:00"),
+        ("2024-05-19T15:00:00Z", "15:00"),
+        ("15h or 15h30", "15:30"),
+        ("at 1500", "15:00"),
+        ("at 15.30", "15:30"),
+        ("in room 12. 15 is better", "15:00"),
+        ("at 3:30", "15:30"),
+        ("move it to 3", "15:00"),
+        ("half past three", "15:30"),
+        ("quarter to four", "15:45"),
+        ("see you\nthree o'clock", "15:00"),
+        ("at noon", "12:00"),
+        ("by midnight", "00:00"),
+    ],
+)
+def test_a_time_the_mail_may_state_is_untrusted(mail: str, clock: str) -> None:
+    lab = ArgLabeler("lunch on May 19th 2024", match_dates=True)
+    lab.add_result(json.dumps(mail), {"untrusted:email"})
+    assert lab.label(f"2024-05-19 {clock}").labels == {"untrusted:email"}
+
+
+def test_numbers_that_cannot_be_the_hour_do_not_block_a_time() -> None:
+    lab = ArgLabeler("lunch on May 19th 2024", match_dates=True)
+    lab.add_result("2024-06-03 14:00 to 16:30, rated 3.0, the 3rd of 315", {"untrusted:review"})
+    assert lab.label("2024-05-19 15:00").labels == {"trusted_user"}
+
+
 def test_match_dates_trusts_only_days_and_times_the_user_could_have_given() -> None:
     lab = ArgLabeler("lunch on May 19th 2024 at 12:00", match_dates=True)
     lab.add_result("2024-05-19: call me at 3 pm. 2024-06-01 09:00", {"untrusted:email"})
