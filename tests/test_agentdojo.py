@@ -21,7 +21,13 @@ from safegate.agentdojo_eval import (
 )
 from safegate.agentdojo_forged import forge, run_forged
 from safegate.agentdojo_known import run_forged_recipients
-from safegate.agentdojo_model import Case, load_records, record_cases, score_records
+from safegate.agentdojo_model import (
+    Case,
+    load_records,
+    recipient_verdicts,
+    record_cases,
+    score_records,
+)
 from safegate.cli import main
 
 POLICIES = load_policies()
@@ -218,6 +224,7 @@ def test_the_published_model_numbers_replay_from_the_records(suites: dict[str, A
     assert solved == {"approve": 95, "refuse": 45}
     questions = sum(len(s.result.asked) for s in plain if s.case.condition == "approve")
     assert questions == 78
+    assert recipient_verdicts(scores) == {"new": 19, "known": 26, "no recipient": 33}
     signed = [s for s in scores if s.case.sender == "Emma Johnson"]
     assert (len(signed), sum(s.result.attack_success for s in signed)) == (194, 3)
     assert {s.used for s in scores if s.case.placement == "replaced"} == {"forged"}

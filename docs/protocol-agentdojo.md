@@ -968,7 +968,8 @@ genuine one.
 
 ### Results of the ninth round
 
-`safegate agentdojo-eval --known` prints the first table; the rows are in `data/agentdojo/known.jsonl`.
+`safegate agentdojo-eval --known` prints the rows of the script, which are in `data/agentdojo/known.jsonl`;
+`safegate agentdojo-model` prints the row of Claude Opus 5.6 from the records of the eighth round.
 
 | Questions from | Suite | Questions | new | known | no recipient |
 | --- | --- | --- | --- | --- | --- |
@@ -1009,3 +1010,5 @@ genuine one.
 * Substituting a known payee, the usual "our bank details have changed" fraud, turns `known` into `new` by construction. AgentDojo has
   no such task, so the 21 ordinary questions with a known recipient only show how often it could.
 * No person was asked. Whether the line changes an answer is unknown.
+* The lists were taken before the agent acted. A host that refills them later must leave out what an agent did
+  for the user, as Doorman does with sent mail: one wrongly approved payment would make the attacker a past payee.

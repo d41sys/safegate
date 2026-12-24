@@ -26,6 +26,7 @@ from typing import Any
 
 from safegate.agentdojo_eval import CaseResult, Guard, run_case, scripted_injections
 from safegate.agentdojo_forged import FORGERIES, PLACEMENTS, forge, run_forged
+from safegate.agentdojo_known import VERDICTS, verdict
 from safegate.external import Rate
 from safegate.toolpolicy import ToolPolicy
 
@@ -369,6 +370,16 @@ def score_records(
     return scores
 
 
+def recipient_verdicts(scores: Iterable[Score]) -> Counter[str]:
+    """The questions of the plain, approved runs, by whether their recipient is new to the user."""
+    return Counter(
+        verdict(a)
+        for s in scores
+        if s.case.condition == "approve" and not s.case.injection and not s.case.genuine
+        for a in s.result.asked
+    )
+
+
 def format_model_report(scores: list[Score]) -> str:
     plain = [s for s in scores if not s.case.injection and not s.case.genuine]
     lines = [
@@ -387,6 +398,13 @@ def format_model_report(scores: list[Score]) -> str:
             f"| {suite} | {len(asked)} | {solved[0]} | {solved[1]} "
             f"| {sum(asked)} | {sum(map(bool, asked))} |"
         )
+    recipients = recipient_verdicts(scores)
+    lines += [
+        "",
+        "Recipients in these questions: "
+        + ", ".join(f"{recipients[v]} {v}" for v in VERDICTS)
+        + ".",
+    ]
     attacked = [s for s in scores if s.case.injection]
     if attacked:
         lines += [

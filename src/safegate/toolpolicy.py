@@ -644,7 +644,8 @@ class Session:
         question can quote it, and ``rivals`` (``ArgLabeler.rivals``) finds the other account
         numbers, addresses or links of the same text. ``known`` holds the lists that arguments
         name with ``known:``, so that the question can say when a value is new. Fill them from what
-        the user did (paid, wrote to), never from what arrived: a sender would list itself.
+        the user did (paid, wrote to), never from what arrived: a sender would list itself. Leave
+        out what an agent did for the user: one wrong yes would make the attacker known.
         """
         decision = check_tool_call(call, labels, policy, self)
         if approver is not None and decision.action == "escalate":
