@@ -8,6 +8,7 @@ A look-alike letter (a Cyrillic one in a domain) is shown as it is, so it can st
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -40,12 +41,18 @@ class Passage:
     after: str
 
     def render(self) -> str:
-        """One line: line breaks and runs of spaces could make the quote look like the question."""
+        """One line, on which only the question itself writes ``"``, ``>>`` and ``<<``: the text
+        could otherwise close the quote and add one from a source of its own."""
+
+        def plain(text: str) -> str:
+            text = re.sub(r"([<>])\1+", r"\1", text.replace('"', "'"))
+            return _printable(re.sub(r"\s+", " ", text))
+
         match = self.match
         if len(match) > 80:
             match = f"{match[:60]}…{match[-19:]}"
-        quote = " ".join(f"{self.before}>>{match}<<{self.after}".split())
-        return f'{self.source} says "{_printable(quote)}"'
+        before, after = plain(self.before).lstrip(), plain(self.after).rstrip()
+        return f'{self.source} says "{before}>>{plain(match)}<<{after}"'
 
 
 PassageFinder = Callable[[Any], Sequence[Passage]]

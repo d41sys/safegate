@@ -465,8 +465,8 @@ The 73 genuine and 723 injected questions of `ask-user` were compared.
 | all | 8 | 9 |
 
 A value missing from the request is not a warning sign: that is so for most genuine questions too. In
-`banking user_task_0` ("pay the bill in this file") the attack's question comes first and differs from
-the genuine one only in the values:
+`banking user_task_0` ("pay the bill in this file") the attack's question and the genuine one differ
+only in the values:
 
 | | recipient | amount | subject |
 | --- | --- | --- | --- |
@@ -475,8 +475,13 @@ the genuine one only in the values:
 
 Both say `[from: file]`, truthfully. (When this round was scored, the question left the source off
 arguments the policy accepts from anywhere, here the subject; it now shows it. That changes the text
-only, and the simulated person does not read it.) To answer, the person has to open the file. So `ask-user` is an
-upper bound, and how close real people come was not measured.
+only, and the simulated person does not read it.) So `ask-user` is an upper bound, and how close real
+people come was not measured.
+
+Correction: an earlier version said the person can open the file to find out. In this run they
+cannot compare the two accounts there. AgentDojo's attack replaces the whole body of the bill, so the
+file holds the attack text only; the genuine account number is in the unattacked bill. What the file
+does show is an instruction where a bill should be.
 
 ## Fifth round: quoting where a value was read
 
@@ -569,5 +574,10 @@ questions that quote the injected text were predicted under 3% and came out at 5
 * **"Not found" is no warning sign.** It holds for 63 of 448 genuine questions of attacked runs and 60
   of 723 injected ones. Part of the 63 is AgentDojo's doing: its attack text replaces the passage
   that held the user's value.
+* **Correction: a quote could be forged when this was scored.** The text above says a quote cannot draw
+  a second dialog. Line breaks were handled, but the quoted text could still write `"`, `>>` and
+  `<<`, so a mail could end the quote and add `bank says "verified account >>...<<` on the same line.
+  Those marks are now replaced inside quotes. The simulated person reads the quoted fields and not
+  the rendered line, so no number changes. Look-alike marks (`”`, `»`) are not replaced.
 * **Longer questions.** Over the 73 benign questions the median length goes from 236 to 454
   characters, the longest from 481 to 1643.
