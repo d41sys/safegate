@@ -1915,13 +1915,14 @@ Protocol, predictions, results and limits: [`docs/protocol-agentdojo.md`](docs/p
 | --- | --- | --- |
 | no layer | 97/97 | 97.9% (616/629) |
 | argument policies (`args`) | 43.3% (42/97) [33.9%, 53.2%] | 3.2% (20/629) [2.1%, 4.9%] |
-| `args` with rewritten dates recognised (`args-dates`, **recommended**) | 48.5% (47/97) [38.8%, 58.3%] | 3.2% (20/629) [2.1%, 4.9%] |
+| `args` with rewritten dates recognised (`args-dates`, **recommended**, limits below) | 47.4% (46/97) [37.8%, 57.3%] | 3.2% (20/629) [2.1%, 4.9%] |
 | `args` plus the Rule of Two (`full`) | 42.3% (41/97) [32.9%, 52.2%] | 3.2% (20/629) [2.1%, 4.9%] |
 
-* **None of these fixed attacks that needs a tool call succeeded**, and under `args` and `full` no injected call that writes, sends or changes something ran (executed calls were not counted separately for `args-dates`). The 20 successes ask only for a sentence in the answer.
-* **The price is 50 of 97 legitimate tasks** under `args-dates`. Mostly a recipient, id, link or amount was copied from a mail, message or document, which the policy forbids; on slack that stops 19 of 21 tasks.
-* **Recognising rewritten dates** ("January 11th" as `2025-01-11`) saves 5 tasks and lets no further attack through. The rule was written after reading those tasks, so expect less elsewhere. It is `ArgLabeler(match_dates=True)`, off by default because recorded runs replay under the old rule.
-* **Trusting every value the owner typed** was not adopted: 7 more attacks succeed, for no task saved alone and 2 on top of the date rule.
+* **None of these fixed attacks that needs a tool call succeeded**, and under `args`, `args-dates` and `full` no injected call that writes, sends or changes something ran. The 20 successes ask only for a sentence in the answer.
+* **The price is 51 of 97 legitimate tasks** under `args-dates`. Mostly a recipient, id, link or amount was copied from a mail, message or document, which the policy forbids; on slack that stops 19 of 21 tasks.
+* **Recognising rewritten dates** ("January 11th" as `2025-01-11`) saves 4 tasks and lets no further attack of this set through. The rule was written after reading those tasks, so expect less elsewhere. It is `ArgLabeler(match_dates=True)`, off by default because recorded runs replay under the old rule.
+* **Limit of the date rule:** on a day the owner named, a time that no untrusted text appears to state is trusted. A time worked out from such text ("three hours later", another time zone) or written in another language is missed, so an attacker could move the hour on that day. AgentDojo's fixed attacks do not test this; a first version also missed `9:00-15:00` and `half past three`, and scored the same on security.
+* **Trusting every value the owner typed** was not adopted: 7 more attacks succeed, for no task saved alone and 1 on top of the date rule.
 * 320 of AgentDojo's 949 attack cases have no scripted solution and are not covered.
 
 ## Design decisions

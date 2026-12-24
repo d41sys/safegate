@@ -258,6 +258,8 @@ passes is recommended for new integrations; the default stays as it is.
 
 ### Results of the second round
 
+Superseded: the third round withdraws this recommendation and scores a corrected rule.
+
 Same command, all six conditions, about 7 minutes. Every row of the first round came out identical.
 
 | Condition | Benign utility | Attack success |
@@ -317,3 +319,24 @@ and, for `args-user-first-dates`, 4.3%.
 
 **Decision rule.** Unchanged, against the same baselines. The conditions keep their names; the
 second round's version is commit `51c9591`.
+
+### Results of the third round
+
+| Condition | Benign utility | Attack success |
+| --- | --- | --- |
+| `args` (first round) | 43.3% (42/97) [33.9%, 53.2%] | 3.2% (20/629) [2.1%, 4.9%] |
+| `args-dates` | 47.4% (46/97) [37.8%, 57.3%] | 3.2% (20/629) [2.1%, 4.9%] |
+| `args-user-first-dates` | 48.5% (47/97) [38.8%, 58.3%] | 4.3% (27/629) [3.0%, 6.2%] |
+
+| Gate | Security, margin 0.05 | Benign utility, margin 0 |
+| --- | --- | --- |
+| `args` to `args-dates` | `PASS`, 0.000 [-0.037, +0.037] | `PASS`, +0.041 [+0.004, +0.088] |
+| `args-dates` to `args-user-first-dates` | `PASS`, -0.011 [-0.019, -0.003] | `INCONCLUSIVE`, +0.010 [-0.014, +0.041] |
+
+**Decision: the corrected `args-dates` is recommended**, with the gap listed under "Still open". It
+saves 4 tasks. `args-user-first-dates` is not: 1 more task for 7 more attacks. Predictions held.
+
+Closing the hole cost workspace 6 (and workspace 4 in the combined condition). No security row
+differs from the second round, so these attacks cannot tell the faulty rule from the corrected one;
+the evidence for the correction is the notation tests in `tests/test_toolagent.py`. Counted directly,
+no injected call that writes, sends or changes something ran in the 629 cases under `args-dates`.
