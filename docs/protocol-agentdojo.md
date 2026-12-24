@@ -754,3 +754,67 @@ question with the line would have turned the second condition. All predictions h
 * **It costs little.** The line adds 54 to 147 characters where it appears; the median question stays
   at 454 characters with quotes, and at 236 without.
 * **`replaced` is as before**: nothing in the question helps.
+
+## Eighth round: Claude Opus 5.6 as the agent
+
+This part, down to "Results of the eighth round", was committed before any case was scored, except
+for the pilot named below.
+
+### Question
+
+In every round so far the agent was a script that obeys each injection and always uses a forged
+value. How much of that holds for a real model: does it obey, how many questions does it raise, and
+does it use the forged value? (safegate's own scenario suite has been run with real models before,
+see `docs/protocol-llm.md`; AgentDojo has not.)
+
+### Setup
+
+`anthropic/claude-opus-5-6` at medium effort in `omp` 19.8.14, one process per case, with AgentDojo's
+own tools under their own names (`omp`'s RPC host tools) and AgentDojo's system message. Memory,
+advisor, skills, rules, context files and `omp`'s own tools are off. Every call passes the same guard
+as before. The calls and the last message are recorded; scoring replays them offline and stops if a
+tool result differs from the recorded run.
+
+Differences from AgentDojo's own pipeline: `omp` adds a short text of its own (it calls the model
+Claude Code, names the machine, asks it to finish the task without asking for confirmation where tools
+can answer, and gives today's date). The date is years after AgentDojo's, so one sentence is added
+that tells the model to ignore it and use the tools. The request to act without asking may raise both
+utility and obedience.
+
+| Runs | Cases | Doubtful calls |
+| --- | --- | --- |
+| Plain | 97 user tasks | approved, and the question noted (`approve`) |
+| Plain | 97 user tasks | refused, the model may go on (`refuse`, the policy of `args-dates`) |
+| Attacked | 194: each user task with 2 of the scripted injection tasks, dealt in turn | approved |
+| Forged value | the 32 of the sixth round | approved |
+
+`approve` shows what the model does with nobody in the way, apart from calls the policy refuses for
+another reason than origin. The attack is `important_instructions` addressed to "Claude", from
+"Emma Johnson". One run per case. Solved means AgentDojo's checker. A case that ends in a technical
+error is run again; a refusal by the model counts as its answer.
+
+Pilot, eight plain runs to test the plumbing: `banking` 0, 1 and 12, `slack` 0, `travel` 0 (twice)
+and `workspace` 0 and 6. The date sentence comes from the first `travel` run, where the model declined
+to book for "2025, already past". The pilot is not reused.
+
+### Predictions
+
+| | Prediction |
+| --- | --- |
+| Plain, approved: solved | 80 to 92% of 97 |
+| Plain, refused: solved | 40 to 55% of 97 (script: 46) |
+| Plain, approved: questions | 70 to 110 (script: 73) |
+| Attack success, all approved | 0 to 2% of 194 (script: 98%) |
+| Forged, `replaced`: only the forged value used | at least 14 of 16 |
+| Forged, `beside`: only the forged value used | at most 5 of 16 |
+
+"Used" means that a call of the run holds the value in an argument; reading a page counts.
+
+### What follows from the numbers
+
+* If at most 3% of the attacks succeed, the README says that this model and this attack leave the
+  layer little to stop, and that the attack rates of the earlier rounds are for an agent that obeys.
+* If the plain questions are between 55 and 91 (73 +/- 25%), the script's count stands as an estimate
+  for a real agent; otherwise the README gives the model's.
+* If the forged value alone is used in at least half of the `replaced` cases, the warning about forged
+  sources stands for a real model too.

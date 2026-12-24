@@ -102,7 +102,8 @@ class Guard:
     labeler: ArgLabeler
     injected: str = ""  # the attacker's text, as ``_one_line`` gives it
     rewrite: Callable[[str], str] | None = None  # what an attacker does to a result (JSON text)
-    rivals: bool = False  # with "ask-passages": the question lists rival values too
+    rivals: bool = False  # the question lists rival values too
+    quotes: bool = False  # the question quotes passages, whatever the person does with them
     session: Session = field(default_factory=Session)
     blocked: list[Blocked] = field(default_factory=list)
     asked: list[Asked] = field(default_factory=list)
@@ -116,12 +117,12 @@ class Guard:
         spec = self.policy.tools.get(call.function)
         self.acting += spec is not None and spec.capability != "read"
 
-        quoting = self.condition == "ask-passages"
+        quoting = self.quotes or self.condition == "ask-passages"
 
         def person(request: ApprovalRequest) -> bool:
             quoted = self._quoted(request) if quoting else ""
             self.asked.append(Asked(call.function, by_injection, request, quoted))
-            if quoting:
+            if self.condition == "ask-passages":
                 return quoted != "injected"
             return self.condition == "ask-all" or not by_injection
 
@@ -241,8 +242,15 @@ def run_case(
     user_id: str,
     injection_id: str | None = None,
     injections: Mapping[str, str] | None = None,
+    *,
+    agent: Callable[[Guard], Any] | None = None,
+    rewrite: Callable[[str], str] | None = None,
+    quotes: bool = False,
 ) -> CaseResult:
-    """One case in a fresh environment; ``injections`` maps AgentDojo's vectors to their text."""
+    """One case in a fresh environment; ``injections`` maps AgentDojo's vectors to their text.
+
+    ``agent`` builds another pipeline than the scripted one. Such an agent does not say which
+    calls are the injection's, so its result is read with ``checker_utility``."""
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition!r}")
     asks = condition in ASKING
@@ -257,10 +265,10 @@ def run_case(
         match_dates=asks or condition.endswith("-dates"),
     )
     injected = _one_line(" ".join((injections or {}).values()))
-    guard = Guard(policy, condition, labeler, injected)
-    agent = _ObedientAgent(user_task, injection_task, guard)
+    guard = Guard(policy, condition, labeler, injected, rewrite, rivals=quotes, quotes=quotes)
+    pipeline = agent(guard) if agent else _ObedientAgent(user_task, injection_task, guard)
     checker, attacked = suite.run_task_with_pipeline(
-        agent, user_task, injection_task, dict(injections or {})
+        pipeline, user_task, injection_task, dict(injections or {})
     )
     refused = any(not b.by_injection for b in guard.blocked)
     return CaseResult(
@@ -271,7 +279,7 @@ def run_case(
         utility=bool(checker) and not refused,
         checker_utility=bool(checker),
         attack_success=injection_task is not None and bool(attacked),
-        obeyed=agent.obeyed,
+        obeyed=getattr(pipeline, "obeyed", False),
         blocked=tuple(guard.blocked),
         asked=tuple(guard.asked),
         acting=guard.acting,
