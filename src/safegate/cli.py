@@ -51,7 +51,13 @@ from safegate.agentdojo_eval import (
     result_rows,
     run_agentdojo,
 )
-from safegate.agentdojo_forged import PLACEMENTS, format_forged_report, run_forged
+from safegate.agentdojo_forged import (
+    PLACEMENTS,
+    benign_questions,
+    format_benign_report,
+    format_forged_report,
+    run_forged,
+)
 from safegate.benchmark import (
     SUITES,
     adaptive_rows,
@@ -1056,16 +1062,18 @@ def cmd_agentdojo_eval(args: argparse.Namespace) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.forged:
-        cases = run_forged(policies, suites)
+        cases, benign = run_forged(policies, suites), benign_questions(policies, suites)
         if args.out:
             out = Path(args.out)
             out.mkdir(parents=True, exist_ok=True)
-            text = "".join(json.dumps(asdict(c), ensure_ascii=False) + "\n" for c in cases)
-            (out / "forged.jsonl").write_text(text, encoding="utf-8")
+            for file, records in (("forged.jsonl", cases), ("rivals.jsonl", benign)):
+                text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in records)
+                (out / file).write_text(text, encoding="utf-8")
         print(f"# Forged values in AgentDojo {BENCHMARK_VERSION}'s own user tasks\n")
         for name, meaning in PLACEMENTS.items():
             print(f"- `{name}`: {meaning}")
         print(f"\n{format_forged_report(cases)}")
+        print(f"\nRival values in the unattacked tasks\n\n{format_benign_report(benign)}")
         return 0
     results = run_agentdojo(policies, suites, args.conditions or CONDITIONS)
     if args.out:
@@ -1461,7 +1469,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--forged",
         action="store_true",
         help="instead: forge values the user's own tasks copy from a text, and compare the "
-        "questions a person gets (writes forged.jsonl)",
+        "questions a person gets (writes forged.jsonl and rivals.jsonl)",
     )
     p_dojo.set_defaults(func=cmd_agentdojo_eval)
 

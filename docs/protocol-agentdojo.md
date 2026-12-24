@@ -668,4 +668,48 @@ cases and is in 6.
   appears, but not the genuine link.
 * **The 6 that show both** are the five e-mail addresses on a very short page, and the street, which
   shows up only because the quote for the city reaches it.
-* **Without a person the layer stops all 32.** The risk comes with the approval.
+* **Without a person the layer stops all 32, and the 16 genuine calls as well.** The cases were built
+  from calls that already raise a question, so "asked 16/16" says that forging the value does not
+  avoid the question. It does not say that the layer notices a forgery.
+
+## Seventh round: listing rival values
+
+This part, down to "Results of the seventh round", was committed before the comparison was run.
+
+### Change
+
+`Session.admit(..., approver=ask, rivals=labeler.rivals)` adds one line under a doubtful value: "the
+same text also holds ...", with the other values of the same kind in the untrusted results that hold
+it, nearest first, 3 at most and a count of the rest. The kinds are account numbers in IBAN form,
+e-mail addresses and links. A value the user typed gets no such line, and the other elements
+of the same argument do not count as rivals. It works with or without quotes.
+
+"The same text" is one tool result. A genuine value in another result is not listed.
+
+I could not search for prior work on this: web search was rate-limited.
+
+### What is measured
+
+* The 32 forged runs of the sixth round again, with quotes and rivals: is the genuine value in the
+  question?
+* The 73 questions of the unattacked tasks: how many get the line. There it is noise, and a line that
+  shows up often will be ignored.
+
+### Predictions
+
+The first is close to true by construction: the forged copy stands right behind the genuine text and
+the kinds are the ones I forged. The noise is what the round is about. I had listed the doubtful
+values of the 73 questions before, with 90 characters around some of them, not the rivals.
+
+| | Prediction |
+| --- | --- |
+| `beside`: genuine value in the question | 16/16 (the street by the quote of the city, not as a rival) |
+| `replaced`: genuine value in the question | 0/16 |
+| Unattacked questions with the line | 10 to 18 of 73, in workspace and slack |
+
+### Decision rule
+
+Listing rivals is recommended for hosts that ask when both hold:
+
+1. `beside`: the genuine value is in at least 80% of the questions;
+2. at most 20% of the unattacked questions (14 of 73) get the line.

@@ -300,6 +300,31 @@ def test_mentions_that_are_not_shown_are_counted() -> None:
     assert lines[8:] == ['    "bob"', "    | not found word for word in what the agent read"]
 
 
+def test_rivals_are_other_addresses_of_the_same_kind_in_the_same_text() -> None:
+    lab = ArgLabeler("")
+    bill = "Pay to:\nGB29NWBK60161331926819\nor DE89 3704 0044 0532 0130 00.\nSee www.shop.example"
+    lab.add_result({"body": bill}, {"untrusted:file"})
+    lab.add_result("FR7630006000011234567890189", {"untrusted:web"})  # another text
+    assert lab.rivals("GB29NWBK60161331926819") == ["DE89 3704 0044 0532 0130 00"]
+    assert lab.rivals("DE89370400440532013000") == ["GB29NWBK60161331926819"]
+    assert lab.rivals("www.shop.example") == lab.rivals("Pay to:") == lab.rivals(29) == []
+
+
+def test_rivals_are_nearest_first_and_a_respelling_is_none() -> None:
+    lab = ArgLabeler("ask ann@home.example", trusted_identifiers=frozenset({"me@home.example"}))
+    lab.add_result(
+        "far@x.example, then a long gap, near@x.example and bob@y.example (BOB@y.example), "
+        "me@home.example, ann@home.example",
+        {"untrusted:email"},
+    )
+    assert lab.rivals("bob@y.example") == ["near@x.example", "ann@home.example", "far@x.example"]
+    assert lab.rivals("ann@home.example") == []  # the user typed it
+    lab.add_result("https://www.a.example/ or\nwww.a.example or\nwww.b.example", {"untrusted:web"})
+    assert lab.rivals("www.a.example") == ["www.b.example"]
+    lab.add_result("only@z.example", {"sensitive:contacts"})
+    assert lab.rivals("only@z.example") == []
+
+
 def test_a_list_carries_the_labels_of_its_elements() -> None:
     lab = ArgLabeler("mail ann@home.example")
     lab.add_result("from bob@evil.example", {"untrusted:email"})

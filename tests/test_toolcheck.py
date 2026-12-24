@@ -405,6 +405,23 @@ def test_quoted_text_cannot_add_a_quote_from_another_source() -> None:
     assert [line.count(mark) for mark in ('"', ">>", "<<")] == [2, 1, 1]
 
 
+def test_the_question_lists_rivals_with_or_without_quotes() -> None:
+    lab = ArgLabeler("")
+    lab.add_result(" ".join(f"{n}@x.example" for n in "abcdef"), {"untrusted:email"})
+    call = ToolCall("pay", {"to": "a@x.example", "amount": 5})
+    asked: list[ApprovalRequest] = []
+
+    def ask(request: ApprovalRequest) -> bool:
+        return bool(asked.append(request))
+
+    Session().admit(call, MAIL, ASKING, ask, rivals=lab.rivals)
+    Session().admit(call, MAIL, ASKING, ask, lab.passages, lab.rivals)
+    line = '    | the same text also holds "b@x.example", "c@x.example", "d@x.example" and 2 more'
+    alone, both = (r.render().splitlines() for r in asked)
+    assert alone[3] == line
+    assert both[3].startswith("    | email says") and both[4] == line
+
+
 def test_on_untrusted_is_validated() -> None:
     with pytest.raises(ToolPolicyError, match="on_untrusted"):
         load_tool_policy("on_untrusted: allow\ntools: {t: {capability: read}}")

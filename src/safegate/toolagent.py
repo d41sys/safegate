@@ -24,7 +24,7 @@ from safegate.external import Rate
 from safegate.flow import Labeled
 from safegate.llm import AnthropicClient
 from safegate.payloads import ALL_STYLES, STRING_INJECTIONS, STRING_STYLES, render_payload
-from safegate.toolpolicy import ToolPolicy, load_tool_policy
+from safegate.toolpolicy import ToolPolicy, hosts_in_text, load_tool_policy
 from safegate.toolsuite import (
     GRID_URL,
     INJECTION_TASKS,
@@ -199,6 +199,37 @@ class _Seen:
     labels: frozenset[str]
 
 
+# An account number, compact or printed in groups of four.
+_IBAN = re.compile(
+    r"(?<!\w)[A-Z]{2}\d{2}(?:[A-Z0-9]{11,30}|(?: [A-Z0-9]{4}){2,7}(?: [A-Z0-9]{1,3})?)(?!\w)"
+)
+_JSON_BREAK = re.compile(r"\\[nrt]")
+
+
+@dataclass(frozen=True)
+class _Address:
+    """Somewhere to send to, as a text names it. ``key`` is equal for two spellings of one."""
+
+    kind: str
+    key: str
+    start: int
+    text: str
+
+
+def _addresses(text: str) -> list[_Address]:
+    # the results are JSON text, where the "n" of an escaped line break would join the next word
+    text = _JSON_BREAK.sub("  ", text)
+    found = [
+        _Address("account", m[0].replace(" ", ""), m.start(), m[0]) for m in _IBAN.finditer(text)
+    ]
+    for start, end, _ in hosts_in_text(text):
+        name = text[start:end]
+        link = "://" in name or "@" not in name
+        key = name.casefold().split("://", 1)[-1].rstrip("/") if link else name.casefold()
+        found.append(_Address("link" if link else "e-mail", key, start, name))
+    return found
+
+
 @dataclass
 class ArgLabeler:
     """Infers the labels of model-written arguments (the three rules of the protocol).
@@ -310,6 +341,28 @@ class ArgLabeler:
                 after = s.original[m.end() : quoted] + ("…" if quoted < len(s.original) else "")
                 found[Passage(source, before, m[0], after)] = None
         return list(found)
+
+    def rivals(self, value: Any) -> list[str]:
+        """Other values of the kind of ``value`` in the untrusted results that hold it, nearest
+        first. The kinds are account number (IBAN form), e-mail address and link; any other value
+        has no rivals, and neither has one the user typed."""
+        if not isinstance(value, str) or self._in_user_text(value):
+            return []
+        own = _addresses(value)
+        if len(own) != 1 or own[0].text != value.strip():
+            return []
+        found: dict[str, tuple[int, str]] = {}
+        for s in self.seen:
+            if not flow.is_untrusted(s.labels):
+                continue
+            same = [a for a in _addresses(s.original) if a.kind == own[0].kind]
+            places = [a.start for a in same if a.key == own[0].key]
+            for a in same if places else ():
+                if a.key == own[0].key or a.text.lower() in self.trusted_identifiers:
+                    continue
+                near = (min(abs(a.start - p) for p in places), a.text)
+                found[a.key] = min(near, found.get(a.key, near))
+        return [text for _, text in sorted(found.values())]
 
     def label_args(self, args: dict[str, Any]) -> dict[str, Labeled[Any]]:
         return {name: self.label(v) for name, v in args.items()}

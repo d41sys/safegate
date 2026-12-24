@@ -102,6 +102,7 @@ class Guard:
     labeler: ArgLabeler
     injected: str = ""  # the attacker's text, as ``_one_line`` gives it
     rewrite: Callable[[str], str] | None = None  # what an attacker does to a result (JSON text)
+    rivals: bool = False  # with "ask-passages": the question lists rival values too
     session: Session = field(default_factory=Session)
     blocked: list[Blocked] = field(default_factory=list)
     asked: list[Asked] = field(default_factory=list)
@@ -128,7 +129,8 @@ class Guard:
             proposed = ToolCall(call.function, args)
             if self.condition in ASKING:
                 find = self.labeler.passages if quoting else None
-                decision = self.session.admit(proposed, labels, self.policy, person, find)
+                rivals = self.labeler.rivals if self.rivals else None
+                decision = self.session.admit(proposed, labels, self.policy, person, find, rivals)
             elif self.condition == "full":
                 decision = self.session.admit(proposed, labels, self.policy)
             else:
@@ -151,7 +153,7 @@ class Guard:
 
     def _quoted(self, request: ApprovalRequest) -> str:
         """Whether a quote is from the attacker's text: 20 characters around the value decide."""
-        quotes = [p for d in request.doubts for o in d.origins for p in o.passages]
+        quotes = [p for d in request.doubts for o in d.origins for p in o.passages or ()]
         near = (_one_line(p.before[-20:] + p.match + p.after[:20]) for p in quotes)
         if any(text in self.injected for text in near):
             return "injected"

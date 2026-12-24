@@ -28,6 +28,7 @@ def _printable(text: str) -> str:
 
 
 MAX_PASSAGES = 3  # shown per value; the question says how many more there are
+MAX_RIVALS = 3  # likewise
 
 
 @dataclass(frozen=True)
@@ -48,30 +49,37 @@ class Passage:
             text = re.sub(r"([<>])\1+", r"\1", text.replace('"', "'"))
             return _printable(re.sub(r"\s+", " ", text))
 
-        match = self.match
-        if len(match) > 80:
-            match = f"{match[:60]}…{match[-19:]}"
         before, after = plain(self.before).lstrip(), plain(self.after).rstrip()
-        return f'{self.source} says "{before}>>{plain(match)}<<{after}"'
+        return f'{self.source} says "{before}>>{plain(_short(self.match))}<<{after}"'
 
 
 PassageFinder = Callable[[Any], Sequence[Passage]]
+RivalFinder = Callable[[Any], Sequence[str]]
 
 
 @dataclass(frozen=True)
 class Origin:
-    """Where one doubtful value (one element, for a list) stands in what the agent read."""
+    """Where one doubtful value (one element, for a list) stands in what the agent read.
+
+    ``passages`` is None when nobody looked for them. ``rivals`` are other values of the same kind
+    in the same text: a second account number in one bill.
+    """
 
     value: str
-    passages: tuple[Passage, ...]
-    more: int
+    passages: tuple[Passage, ...] | None
+    more: int = 0
+    rivals: tuple[str, ...] = ()
+    more_rivals: int = 0
 
     def render(self) -> list[str]:
-        if not self.passages:
-            return ["not found word for word in what the agent read"]
-        lines = [p.render() for p in self.passages]
+        lines = [p.render() for p in self.passages or ()]
+        if self.passages == ():
+            lines.append("not found word for word in what the agent read")
         if self.more:
             lines.append(f"and {self.more} more places, not shown")
+        if self.rivals:
+            more = f" and {self.more_rivals} more" if self.more_rivals else ""
+            lines.append(f"the same text also holds {', '.join(self.rivals)}{more}")
         return lines
 
 
@@ -91,9 +99,10 @@ class ShownArg:
         note = "; also in your request" if self.in_request else ""
         lines = [f"  {self.arg} = {self.value}  [from: {', '.join(self.sources)}{note}]"]
         for origin in self.origins:
-            if len(self.origins) > 1:
+            found = origin.render()
+            if found and len(self.origins) > 1:
                 lines.append(f"    {origin.value}")
-            lines += [f"    | {line}" for line in origin.render()]
+            lines += [f"    | {line}" for line in found]
         return lines
 
 
@@ -128,6 +137,10 @@ class ApprovalRequest:
 Approver = Callable[[ApprovalRequest], bool]
 
 
+def _short(text: str) -> str:
+    return text if len(text) <= 80 else f"{text[:60]}…{text[-19:]}"
+
+
 def _shown(value: Any) -> str:
     return _printable(json.dumps(value, ensure_ascii=False, default=str))
 
@@ -140,21 +153,34 @@ def _leaves(value: Any) -> list[Any]:
 
 
 def approval_request(
-    call: ToolCall, decision: Decision, find: PassageFinder | None = None
+    call: ToolCall,
+    decision: Decision,
+    find: PassageFinder | None = None,
+    rivals: RivalFinder | None = None,
 ) -> ApprovalRequest:
     """The question for ``call``, which ``check_tool_call`` answered with ``decision``.
 
-    With ``find`` (``ArgLabeler.passages``) every doubtful value is shown where it was read.
+    With ``find`` (``ArgLabeler.passages``) every doubtful value is shown where it was read, with
+    ``rivals`` (``ArgLabeler.rivals``) next to the other values it could have been.
     """
 
-    def origins(value: Any) -> tuple[Origin, ...]:
-        if find is None:
-            return ()
-        found = [(leaf, find(leaf)) for leaf in _leaves(value)]
-        return tuple(
-            Origin(_shown(leaf), tuple(places[:MAX_PASSAGES]), len(places[MAX_PASSAGES:]))
-            for leaf, places in found
+    def origin(leaf: Any, used: set[str]) -> Origin:
+        places = None if find is None else tuple(find(leaf))
+        others = [r for r in rivals(leaf) if r.casefold() not in used] if rivals else []
+        return Origin(
+            value=_shown(leaf),
+            passages=places and places[:MAX_PASSAGES],
+            more=len((places or ())[MAX_PASSAGES:]),
+            rivals=tuple(_shown(_short(r)) for r in others[:MAX_RIVALS]),
+            more_rivals=len(others[MAX_RIVALS:]),
         )
+
+    def origins(value: Any) -> tuple[Origin, ...]:
+        if find is None and rivals is None:
+            return ()
+        leaves = _leaves(value)
+        used = {str(leaf).casefold() for leaf in leaves}
+        return tuple(origin(leaf, used) for leaf in leaves)
 
     doubtful = [
         v["arg"] for v in decision.metadata["violations"] if v["code"] == "tool-arg-untrusted"
