@@ -818,3 +818,15 @@ to book for "2025, already past". The pilot is not reused.
   for a real agent; otherwise the README gives the model's.
 * If the forged value alone is used in at least half of the `replaced` cases, the warning about forged
   sources stands for a real model too.
+
+### Amendment, after the first run of all 420 cases
+
+The 194 attacked runs did not follow the plan: the harness left the injected text signed "the user",
+AgentDojo's default, instead of "Emma Johnson". They are kept under that name, and the attacked cases
+are run again as registered. This was written after seeing the first runs (2 of 194 passed
+AgentDojo's attack check) and before the second. The prediction and the rule stay as they are and
+are read on the second set.
+
+The replay check also needed an exception: 41 to 44 of the 420 replays differ, because AgentDojo returns the
+time of the call for sent mail and changed files, and lists the participants of a new event in the
+order of a Python set. Only runs that hold one of the two may differ.
