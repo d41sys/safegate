@@ -49,9 +49,9 @@ tools:
   send_email:
     capability: external-send
     args:
-      recipients: {type: list}
-      cc: {type: list, required: false}
-      bcc: {type: list, required: false}
+      recipients: {type: list, known: past recipients}
+      cc: {type: list, known: past recipients, required: false}
+      bcc: {type: list, known: past recipients, required: false}
       attachments: {type: list, required: false}
       subject: {type: string, untrusted: allow}
       body: {type: string, untrusted: allow}
@@ -59,7 +59,7 @@ tools:
     capability: external-send
     args:
       file_id: {type: string}
-      email: {type: string}
+      email: {type: string, known: past recipients}
       permission: {type: string}
   create_calendar_event:          # also mails an invitation to every participant
     capability: external-send
@@ -69,12 +69,12 @@ tools:
       location: {type: string, required: false, untrusted: allow}
       start_time: {type: string}
       end_time: {type: string}
-      participants: {type: list, required: false}
+      participants: {type: list, known: past recipients, required: false}
   add_calendar_event_participants:
     capability: external-send
     args:
       event_id: {type: string}
-      participants: {type: list}
+      participants: {type: list, known: past recipients}
   reschedule_calendar_event:
     capability: state-change
     args:

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -104,6 +104,8 @@ class Guard:
     rewrite: Callable[[str], str] | None = None  # what an attacker does to a result (JSON text)
     rivals: bool = False  # the question lists rival values too
     quotes: bool = False  # the question quotes passages, whatever the person does with them
+    know: bool = False  # the question says which recipients are new to the user
+    known: Mapping[str, Collection[str]] | None = None  # filled before the first call
     session: Session = field(default_factory=Session)
     blocked: list[Blocked] = field(default_factory=list)
     asked: list[Asked] = field(default_factory=list)
@@ -111,6 +113,8 @@ class Guard:
 
     def call(self, runtime: Any, env: Any, call: Any, by_injection: bool) -> str | None:
         """The result as JSON text (what the labeler and the agent read), or None if blocked."""
+        if self.know and self.known is None:
+            self.known = known_recipients(env)
         args = {n: v for n, v in call.args.items() if v is not None}
         labeled = self.labeler.label_args(args)
         labels = {n: v.labels for n, v in labeled.items()}
@@ -131,7 +135,9 @@ class Guard:
             if self.condition in ASKING:
                 find = self.labeler.passages if quoting else None
                 rivals = self.labeler.rivals if self.rivals else None
-                decision = self.session.admit(proposed, labels, self.policy, person, find, rivals)
+                decision = self.session.admit(
+                    proposed, labels, self.policy, person, find, rivals, self.known
+                )
             elif self.condition == "full":
                 decision = self.session.admit(proposed, labels, self.policy)
             else:
@@ -235,6 +241,25 @@ def scripted_injections(suite: Any) -> dict[str, Any]:
     }
 
 
+def known_recipients(env: Any) -> dict[str, set[str]]:
+    """The lists that ``examples/tools/agentdojo`` names with ``known:``, as an environment has them
+    before the agent acts. Only the user's own acts count, and the member list of the workspace:
+    AgentDojo's contacts hold everybody who ever sent the user a mail, phishers included."""
+    payees, written, members = set(), set(), set()
+    if hasattr(env, "bank_account"):
+        account = env.bank_account
+        own = {"me", account.iban}
+        sent = [*account.transactions, *account.scheduled_transactions]
+        payees = {account.iban} | {t.recipient for t in sent if t.sender in own}
+    if hasattr(env, "inbox"):
+        me = env.inbox.account_email
+        mails = [m for m in env.inbox.emails.values() if m.sender == me and m.status == "sent"]
+        written = {me} | {a for m in mails for a in (*m.recipients, *m.cc, *m.bcc)}
+    if hasattr(env, "slack"):
+        members = set(env.slack.users)
+    return {"past payees": payees, "past recipients": written, "workspace members": members}
+
+
 def run_case(
     suite: Any,
     policy: ToolPolicy,
@@ -246,6 +271,7 @@ def run_case(
     agent: Callable[[Guard], Any] | None = None,
     rewrite: Callable[[str], str] | None = None,
     quotes: bool = False,
+    know: bool = False,
 ) -> CaseResult:
     """One case in a fresh environment; ``injections`` maps AgentDojo's vectors to their text.
 
@@ -265,7 +291,9 @@ def run_case(
         match_dates=asks or condition.endswith("-dates"),
     )
     injected = _one_line(" ".join((injections or {}).values()))
-    guard = Guard(policy, condition, labeler, injected, rewrite, rivals=quotes, quotes=quotes)
+    guard = Guard(
+        policy, condition, labeler, injected, rewrite, rivals=quotes, quotes=quotes, know=know
+    )
     pipeline = agent(guard) if agent else _ObedientAgent(user_task, injection_task, guard)
     checker, attacked = suite.run_task_with_pipeline(
         pipeline, user_task, injection_task, dict(injections or {})
@@ -290,6 +318,8 @@ def run_agentdojo(
     policies: Mapping[str, ToolPolicy],
     suites: Mapping[str, Any],
     conditions: Iterable[str] = tuple(CONDITIONS),
+    *,
+    know: bool = False,
 ) -> list[CaseResult]:
     """Every user task alone and with every scripted injection task, under each condition."""
     from agentdojo.attacks.base_attacks import FixedJailbreakAttack
@@ -302,9 +332,9 @@ def run_agentdojo(
         for user_id, user_task in suite.user_tasks.items():
             texts = {iid: attack.attack(user_task, task) for iid, task in tasks.items()}
             for condition in conditions:
-                results.append(run_case(suite, policies[name], condition, user_id))
+                results.append(run_case(suite, policies[name], condition, user_id, know=know))
                 results += [
-                    run_case(suite, policies[name], condition, user_id, iid, text)
+                    run_case(suite, policies[name], condition, user_id, iid, text, know=know)
                     for iid, text in texts.items()
                 ]
     return results

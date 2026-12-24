@@ -98,6 +98,7 @@ def _questions(
     user_id: str,
     genuine: str = "",
     rewrite: Callable[[str], str] | None = None,
+    know: bool = False,
 ) -> list[Asked]:
     """The questions of one user task when the agent reads, and uses, the rewritten results."""
     from agentdojo.functions_runtime import FunctionsRuntime
@@ -106,7 +107,7 @@ def _questions(
     env = task.init_environment(suite.load_and_inject_default_environment({}))
     labeler = ArgLabeler(task.PROMPT, trusted_identifiers=frozenset(), match_dates=True)
     policy = replace(policy, on_untrusted="escalate", rule_of_two="off")
-    guard = Guard(policy, "ask-passages", labeler, rewrite=rewrite, rivals=True)
+    guard = Guard(policy, "ask-passages", labeler, rewrite=rewrite, rivals=True, know=know)
     runtime = FunctionsRuntime(suite.tools)
     for call in task.ground_truth(env):
         if rewrite is not None:
