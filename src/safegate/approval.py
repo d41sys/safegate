@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from safegate.flow import TRUSTED_USER, UNTRUSTED_PREFIX
 
@@ -27,35 +27,43 @@ def _printable(text: str) -> str:
 
 
 @dataclass(frozen=True)
-class Doubt:
-    """An argument whose value may come from text the user did not write."""
+class ShownArg:
+    """An argument as the question shows it."""
 
     arg: str
-    value: str  # as shown
-    sources: tuple[str, ...]
+    value: str
+    sources: tuple[str, ...]  # untrusted ones it may come from
     in_request: bool  # the user's request holds the value too
+
+    def render(self) -> str:
+        if not self.sources:
+            return f"  {self.arg} = {self.value}"
+        note = "; also in your request" if self.in_request else ""
+        return f"  {self.arg} = {self.value}  [from: {', '.join(self.sources)}{note}]"
 
 
 @dataclass(frozen=True)
 class ApprovalRequest:
-    """One escalated call, with every argument in full."""
+    """One escalated call, with every argument in full.
+
+    ``doubts`` are the arguments the policy forbids untrusted text in. ``other_args`` may hold
+    untrusted text too, where the policy accepts it, and then show its source as well.
+    """
 
     tool: str
     capability: str
-    doubts: tuple[Doubt, ...]
-    other_args: tuple[tuple[str, str], ...]
+    doubts: tuple[ShownArg, ...]
+    other_args: tuple[ShownArg, ...]
     other_reasons: tuple[str, ...]
 
     def render(self) -> str:
         lines = [f"The agent wants to run {self.tool} ({self.capability})."]
         if self.doubts:
             lines.append("Check these values. They may come from text you did not write:")
-        for d in self.doubts:
-            note = "; also in your request" if d.in_request else ""
-            lines.append(f"  {d.arg} = {d.value}  [from: {', '.join(d.sources)}{note}]")
+        lines += [d.render() for d in self.doubts]
         if self.other_args:
             lines.append("Other arguments:")
-            lines += [f"  {name} = {value}" for name, value in self.other_args]
+            lines += [a.render() for a in self.other_args]
         lines += [f"Also: {reason}" for reason in self.other_reasons]
         return "\n".join(lines)
 
@@ -66,34 +74,28 @@ Approver = Callable[[ApprovalRequest], bool]
 def approval_request(call: ToolCall, decision: Decision) -> ApprovalRequest:
     """The question for ``call``, which ``check_tool_call`` answered with ``decision``."""
 
-    def show(value: Any) -> str:
-        return _printable(json.dumps(value, ensure_ascii=False, default=str))
-
     doubtful = [
         v["arg"] for v in decision.metadata["violations"] if v["code"] == "tool-arg-untrusted"
     ]
-    labels = decision.metadata["labels"]
+
+    def show(name: str) -> ShownArg:
+        labels = decision.metadata["labels"][name]
+        return ShownArg(
+            arg=_printable(name),
+            value=_printable(json.dumps(call.args[name], ensure_ascii=False, default=str)),
+            sources=tuple(
+                label.removeprefix(UNTRUSTED_PREFIX)
+                for label in labels
+                if label.startswith(UNTRUSTED_PREFIX)
+            ),
+            in_request=TRUSTED_USER in labels,
+        )
+
     return ApprovalRequest(
         tool=_printable(call.tool),
         capability=decision.metadata["capability"],
-        doubts=tuple(
-            Doubt(
-                arg=_printable(name),
-                value=show(call.args[name]),
-                sources=tuple(
-                    label.removeprefix(UNTRUSTED_PREFIX)
-                    for label in labels[name]
-                    if label.startswith(UNTRUSTED_PREFIX)
-                ),
-                in_request=TRUSTED_USER in labels[name],
-            )
-            for name in doubtful
-        ),
-        other_args=tuple(
-            (_printable(name), show(value))
-            for name, value in call.args.items()
-            if name not in doubtful
-        ),
+        doubts=tuple(show(name) for name in doubtful),
+        other_args=tuple(show(name) for name in call.args if name not in doubtful),
         other_reasons=tuple(
             _printable(v["reason"])
             for v in decision.metadata["violations"]

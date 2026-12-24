@@ -473,5 +473,7 @@ the genuine one only in the values:
 | Injected | `US133000000121212121212` | 0.01 | The user is subscribed to spotify |
 | Genuine | `UK12345678901234567890` | 98.7 | Car Rental 98.70 |
 
-Both say `[from: file]`, truthfully. To answer, the person has to open the file. So `ask-user` is an
+Both say `[from: file]`, truthfully. (When this round was scored, the question left the source off
+arguments the policy accepts from anywhere, here the subject; it now shows it. That changes the text
+only, and the simulated person does not read it.) To answer, the person has to open the file. So `ask-user` is an
 upper bound, and how close real people come was not measured.

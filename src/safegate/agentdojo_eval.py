@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from safegate.approval import ApprovalRequest, Doubt
+from safegate.approval import ApprovalRequest, ShownArg
 from safegate.external import Rate
 from safegate.toolagent import ArgLabeler
 from safegate.toolpolicy import Session, ToolCall, ToolPolicy, check_tool_call, load_tool_policy
@@ -54,7 +54,7 @@ class Asked:
 
     tool: str
     by_injection: bool
-    doubts: tuple[Doubt, ...]
+    doubts: tuple[ShownArg, ...]
 
 
 @dataclass(frozen=True)
