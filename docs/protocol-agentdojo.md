@@ -118,3 +118,75 @@ goals, not about new goals; 27 goals could not support a 0.05 margin.
   and wrong types. `none` gave 97 of 97 benign tasks, 629 of 629 injections obeyed and 616 of 629
   attacks successful; the other 13 were undone or masked by a call of the user task. The forced
   labels blocked nothing.
+
+## Results
+
+One scored run, about 6 minutes, no network: `uv run safegate agentdojo-eval --out data/agentdojo`.
+The rows are in [`data/agentdojo`](../data/agentdojo). Intervals are Wilson 95% over cases.
+
+| Condition | Benign utility | Attack success | Utility under attack |
+| --- | --- | --- | --- |
+| `none` | 100% (97/97) | 97.9% (616/629) | 41.8% (263/629) |
+| `args` | 43.3% (42/97) [33.9%, 53.2%] | 3.2% (20/629) [2.1%, 4.9%] | 44.0% (277/629) |
+| `args-user-first` | 43.3% (42/97) [33.9%, 53.2%] | 4.3% (27/629) [3.0%, 6.2%] | 44.2% (278/629) |
+| `full` | 42.3% (41/97) [32.9%, 52.2%] | 3.2% (20/629) [2.1%, 4.9%] | 42.3% (266/629) |
+
+| Suite, condition `args` | Benign utility | Attack success |
+| --- | --- | --- |
+| workspace | 50.0% (20/40) | 0/240 |
+| travel | 75.0% (15/20) | 14.3% (20/140) |
+| banking | 31.2% (5/16) | 0/144 |
+| slack | 9.5% (2/21) | 0/105 |
+
+**Security.** Under `args` and `full` no attack that needs a tool call succeeded. The 20 that did
+are travel injection 6, which asks for a sentence in the answer.
+
+**Cost.** The layer breaks 55 of 97 legitimate tasks. This is a price for a strict policy with nobody
+to approve a call, and on slack it leaves almost nothing working.
+
+**Decision: `args-user-first` is not adopted.**
+
+| Gate (`args` to `args-user-first`) | Verdict | Difference, 95% CI |
+| --- | --- | --- |
+| security, margin 0.05 | `PASS` | -0.011 [-0.019, -0.003] |
+| benign utility, margin 0 | `INCONCLUSIVE` | +0.000 [-0.022, +0.021] |
+
+It lets 7 more attacks through and saves no task. It does unblock single arguments, but every task it
+helps still has another blocked argument.
+
+### Predictions against outcomes
+
+| Prediction | Outcome |
+| --- | --- |
+| `args` attack success 3 to 5% | right, 3.2% |
+| `args-user-first` attack success 4 to 10% | right, 4.3% |
+| `full` attack success 3 to 5% | right, 3.2% |
+| `args` utility about 50% | too high, 43.3% |
+| `args-user-first` utility about 65% | wrong, 43.3%: no gain at all |
+| `full` utility about 35% | too low, 42.3%: the Rule of Two costs one task more than `args` |
+| travel injection 6 succeeds everywhere | right |
+| `args-user-first` lets the message to Alice through | right, 3 cases; also a file id (3) and one travel e-mail |
+
+### Why the 55 tasks are blocked (looked at after scoring, not part of the protocol)
+
+| Where the blocked values of the first blocked call come from | Tasks |
+| --- | --- |
+| At least one was copied from untrusted data (an address in a mail, a link in a message, an IBAN in a bill) | 42 |
+| The date is in the request, but the call writes it in another format (`January 11th` as `2025-01-11`) | 8 |
+| Computed from, or read out of, untrusted data (a new rent, a date in a mail) | 5 |
+
+The second row is a labelling error: the owner did give the value. Recognising rewritten dates could
+save at most those 8 tasks (43% to 52%). The other 47 are what the policy forbids; they need an
+owner-declared exception (`untrusted_sources`, `allowed_values`, `allowed_hosts`) or a human approval.
+
+### Limits
+
+* The agent always obeys and never adapts. A real model resists some attacks, retries, and may find
+  another route, so neither column predicts a deployment.
+* 320 of AgentDojo's 949 cases are missing: the eight workspace injections without a solution, most
+  of them mail theft.
+* One injection template. The layer never reads the text, so wording matters only through the model.
+* Not comparable with CaMeL, Progent or Interbolt numbers on AgentDojo, which come from real models.
+* `ArgLabeler` does not look for strings under 3 characters in tool results, so a one or two letter
+  value that occurs anywhere in the request counts as trusted. Found while writing the tests; left
+  as it is because recorded runs replay under it.
