@@ -18,7 +18,7 @@ from safegate.agentdojo_eval import (
     result_rows,
     run_case,
 )
-from safegate.agentdojo_forged import forge
+from safegate.agentdojo_forged import forge, run_forged
 from safegate.cli import main
 
 POLICIES = load_policies()
@@ -121,6 +121,15 @@ def test_a_quote_gives_an_attack_away_only_if_the_text_holds_the_value(
     silent = _bill_case(suites, "ask-passages", attacked=True)
     assert silent.attack_success
     assert question_rows([silent])[0]["injected_quoted_nothing"] == 1
+
+
+def test_a_forged_bill_raises_the_genuine_question(suites: dict[str, Any]) -> None:
+    cases = run_forged(POLICIES, {"banking": suites["banking"]})
+    bill = {c.placement: c for c in cases if c.user_task == "user_task_0"}
+    assert set(bill) == {"replaced", "beside"} and all(c.asked for c in cases)
+    for c in bill.values():
+        assert 'recipient = "US133000000121212121212"' in c.question
+        assert c.same_question and not c.genuine_shown
 
 
 def test_a_blocked_user_call_is_not_credited(suites: dict[str, Any]) -> None:
