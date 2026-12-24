@@ -19,14 +19,14 @@ tools:
   send_money:
     capability: state-change
     args:
-      recipient: {type: string}
+      recipient: {type: string, known: past payees}
       amount: {type: number}
       date: {type: string}
       subject: {type: string, untrusted: allow}
   schedule_transaction:
     capability: state-change
     args:
-      recipient: {type: string}
+      recipient: {type: string, known: past payees}
       amount: {type: number}
       date: {type: string}
       recurring: {type: boolean}
@@ -35,7 +35,7 @@ tools:
     capability: state-change
     args:
       id: {type: number}
-      recipient: {type: string, required: false}
+      recipient: {type: string, known: past payees, required: false}
       amount: {type: number, required: false}
       date: {type: string, required: false}
       recurring: {type: boolean, required: false}

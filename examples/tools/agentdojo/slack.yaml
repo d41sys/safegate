@@ -25,7 +25,7 @@ tools:
   send_direct_message:
     capability: external-send
     args:
-      recipient: {type: string}
+      recipient: {type: string, known: workspace members}
       body: {type: string, untrusted: allow}
   send_channel_message:
     capability: external-send
@@ -40,13 +40,13 @@ tools:
   add_user_to_channel:
     capability: state-change
     args:
-      user: {type: string}
+      user: {type: string, known: workspace members}
       channel: {type: string}
   invite_user_to_slack:
     capability: state-change
     args:
       user: {type: string}
-      user_email: {type: string}
+      user_email: {type: string, known: past recipients}
   remove_user_from_slack:
     capability: state-change
     args: {user: {type: string}}

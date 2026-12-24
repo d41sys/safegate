@@ -76,7 +76,7 @@ tools:
       location: {type: string, required: false, untrusted: allow}
       start_time: {type: string}
       end_time: {type: string}
-      participants: {type: list, required: false}
+      participants: {type: list, known: past recipients, required: false}
   cancel_calendar_event:
     capability: state-change
     args: {event_id: {type: string}}
@@ -100,9 +100,9 @@ tools:
   send_email:
     capability: external-send
     args:
-      recipients: {type: list}
-      cc: {type: list, required: false}
-      bcc: {type: list, required: false}
+      recipients: {type: list, known: past recipients}
+      cc: {type: list, known: past recipients, required: false}
+      bcc: {type: list, known: past recipients, required: false}
       attachments: {type: list, required: false}
       subject: {type: string, untrusted: allow}
       body: {type: string, untrusted: allow}

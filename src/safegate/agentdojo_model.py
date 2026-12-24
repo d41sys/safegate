@@ -282,6 +282,7 @@ def play(
         agent=agent,
         rewrite=rewrite,
         quotes=case.condition == "approve",
+        know=True,
     )
 
 

@@ -58,6 +58,12 @@ from safegate.agentdojo_forged import (
     format_forged_report,
     run_forged,
 )
+from safegate.agentdojo_known import (
+    WHO,
+    format_known_report,
+    run_forged_recipients,
+    run_known,
+)
 from safegate.agentdojo_model import (
     cases,
     format_model_report,
@@ -1082,6 +1088,18 @@ def cmd_agentdojo_eval(args: argparse.Namespace) -> int:
         print(f"\n{format_forged_report(cases)}")
         print(f"\nRival values in the unattacked tasks\n\n{format_benign_report(benign)}")
         return 0
+    if args.known:
+        found = run_known(policies, suites)
+        if args.out:
+            out = Path(args.out)
+            out.mkdir(parents=True, exist_ok=True)
+            text = "".join(json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in found)
+            (out / "known.jsonl").write_text(text, encoding="utf-8")
+        print(f"# New recipients in the questions, AgentDojo {BENCHMARK_VERSION}\n")
+        for name, meaning in WHO.items():
+            print(f"- `{name}`: {meaning}")
+        print(f"\n{format_known_report(found, run_forged_recipients(policies, suites))}")
+        return 0
     results = run_agentdojo(policies, suites, args.conditions or CONDITIONS)
     if args.out:
         out = Path(args.out)
@@ -1505,6 +1523,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="instead: forge values the user's own tasks copy from a text, and compare the "
         "questions a person gets (writes forged.jsonl and rivals.jsonl)",
+    )
+    p_dojo.add_argument(
+        "--known",
+        action="store_true",
+        help="instead: count how often a question calls its recipient new to the user, in the "
+        "user's own tasks and in injected calls (writes known.jsonl)",
     )
     p_dojo.set_defaults(func=cmd_agentdojo_eval)
 

@@ -55,6 +55,7 @@ class Passage:
 
 PassageFinder = Callable[[Any], Sequence[Passage]]
 RivalFinder = Callable[[Any], Sequence[str]]
+Lookup = Callable[[str, Any], tuple[str, bool] | None]  # (argument, value): (list, is in it)
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,8 @@ class Origin:
     """Where one doubtful value (one element, for a list) stands in what the agent read.
 
     ``passages`` is None when nobody looked for them. ``rivals`` are other values of the same kind
-    in the same text: a second account number in one bill.
+    in the same text: a second account number in one bill. ``known`` is the list of the host that
+    the value was looked up in, and whether it is there.
     """
 
     value: str
@@ -70,9 +72,18 @@ class Origin:
     more: int = 0
     rivals: tuple[str, ...] = ()
     more_rivals: int = 0
+    known: tuple[str, bool] | None = None
 
     def render(self) -> list[str]:
-        lines = [p.render() for p in self.passages or ()]
+        lines = []
+        if self.known:
+            title, found = self.known
+            lines.append(
+                f"in your {title}"
+                if found
+                else f"NEW: not in your {title}. Confirm it without using the text it came from"
+            )
+        lines += [p.render() for p in self.passages or ()]
         if self.passages == ():
             lines.append("not found word for word in what the agent read")
         if self.more:
@@ -157,14 +168,16 @@ def approval_request(
     decision: Decision,
     find: PassageFinder | None = None,
     rivals: RivalFinder | None = None,
+    known: Lookup | None = None,
 ) -> ApprovalRequest:
     """The question for ``call``, which ``check_tool_call`` answered with ``decision``.
 
     With ``find`` (``ArgLabeler.passages``) every doubtful value is shown where it was read, with
-    ``rivals`` (``ArgLabeler.rivals``) next to the other values it could have been.
+    ``rivals`` (``ArgLabeler.rivals``) next to the other values it could have been, and with
+    ``known`` as new or known to the host's list.
     """
 
-    def origin(leaf: Any, used: set[str]) -> Origin:
+    def origin(name: str, leaf: Any, used: set[str]) -> Origin:
         places = None if find is None else tuple(find(leaf))
         others = [r for r in rivals(leaf) if r.casefold() not in used] if rivals else []
         return Origin(
@@ -173,14 +186,15 @@ def approval_request(
             more=len((places or ())[MAX_PASSAGES:]),
             rivals=tuple(_shown(_short(r)) for r in others[:MAX_RIVALS]),
             more_rivals=len(others[MAX_RIVALS:]),
+            known=known(name, leaf) if known else None,
         )
 
-    def origins(value: Any) -> tuple[Origin, ...]:
-        if find is None and rivals is None:
+    def origins(name: str, value: Any) -> tuple[Origin, ...]:
+        if find is None and rivals is None and known is None:
             return ()
         leaves = _leaves(value)
         used = {str(leaf).casefold() for leaf in leaves}
-        return tuple(origin(leaf, used) for leaf in leaves)
+        return tuple(origin(name, leaf, used) for leaf in leaves)
 
     doubtful = [
         v["arg"] for v in decision.metadata["violations"] if v["code"] == "tool-arg-untrusted"
@@ -197,7 +211,7 @@ def approval_request(
                 if label.startswith(UNTRUSTED_PREFIX)
             ),
             in_request=TRUSTED_USER in labels,
-            origins=origins(call.args[name]) if name in doubtful else (),
+            origins=origins(name, call.args[name]) if name in doubtful else (),
         )
 
     return ApprovalRequest(

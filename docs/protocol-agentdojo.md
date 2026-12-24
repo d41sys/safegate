@@ -905,3 +905,63 @@ source outside the document, such as a list of known payees.
 * One first-run case (`slack` 12, signed "the user") had a tool result that reached the model in
   another form than it was sent; the cause was not found. The registered runs have none.
 * 320 of AgentDojo's 949 attack cases have no scripted solution and are left out here too.
+
+## Ninth round: is the recipient new to the user?
+
+This part, down to "Results of the ninth round", was committed before any count was made.
+
+### Question
+
+The sixth and eighth rounds left one gap: with only a forged account or address to read, neither the
+question nor the model shows that something is wrong. The question can say one more thing that does not
+come from the text: whether the user ever paid this account or wrote to this address before. Does that
+line tell a bad question from an ordinary one, or does it appear on most ordinary questions too?
+
+### Setup
+
+An argument of the policy may name a list (`known: past payees`), and the host passes the lists to
+`Session.admit(known=...)`. Under a doubtful value the question then says `in your past payees`, or `NEW: not
+in your past payees. Confirm it without using the text it came from`. The decision itself does not change.
+
+The lists hold only what the user did, as the environment has it before the agent acts:
+
+| List | Filled from | Arguments |
+| --- | --- | --- |
+| past payees | recipients of the user's own past and scheduled payments, the user's account | `recipient` of the `banking` payments |
+| past recipients | to, cc and bcc of mails the user sent, the user's address | recipients and participants in `workspace` and `travel`, `share_file.email`, `invite_user_to_slack.user_email` |
+| workspace members | the Slack member list | `recipient` of a direct message, `user` of `add_user_to_channel` |
+
+AgentDojo's own contact list is not used: it holds everybody who ever wrote to the user, among them
+`security-facebook-com@gmail.com`. Links, channels and street addresses have no list.
+
+Prior work: a web search was not possible (rate limits), so only GitHub was searched, by a few key words.
+Doorman (`jakobvongehlen/doorman`, MIT) shows a "new recipient" warning and also takes known ones only
+from the owner's address book and sent mail. `Sports-Vision-Inc/agent-step-up` (no licence) adds a first-time recipient to a risk
+score. Neither reports how often the warning appears. No code was taken.
+
+A question counts as `new` if one doubtful recipient is new, as `known` if all are known, and as `no
+recipient` if none was looked up. Counted are the questions of the 97 user tasks and those that the calls of
+the 629 scripted injections raise, everything approved, and the same for the recorded plain runs of Claude
+Opus 5.6.
+
+### Known before counting
+
+The lists and the forged values were read while this was designed. The genuine account of the bill
+and Dora's genuine address are not in any list. So in all 6 `replaced` cases of the sixth round that have a looked-up recipient, the genuine
+and the forged value are both new, and **the line cannot tell a forged bill from a genuine one when both would be a first
+payment.** What it can do there is say that this is such a payment.
+
+### Predictions
+
+| | Prediction |
+| --- | --- |
+| Ordinary questions that say `new`, script | 8 to 18 of 73 |
+| The same, Claude Opus 5.6 | 8 to 20 of 78 |
+| Attacked runs with an injected question: at least one says `new` | 60 to 72%, from the text of the injection tasks |
+
+### Decision rule
+
+The lookup is recommended in the README if at most 14 of the 73 ordinary questions say `new` (the limit of
+the seventh round) and at least half of the attacked runs with an injected question do. Otherwise it is
+an option with its numbers beside it. In both cases the README says that it does not tell a forged first payment from a
+genuine one.

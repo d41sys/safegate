@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -121,6 +121,7 @@ _ARG_KEYS = {
     "allowed_email_domains",
     "recipient_of",
     "scan_hosts",
+    "known",
 }
 
 _HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$")
@@ -169,6 +170,7 @@ class ArgPolicy:
     allowed_email_domains: tuple[str, ...] | None = None
     recipient_of: tuple[str, ...] | None = None
     scan_hosts: bool = False
+    known: str | None = None  # the host's list to look the value up in; only a question shows it
 
     @property
     def checks_text(self) -> bool:
@@ -412,6 +414,11 @@ def _parse_arg(tool: str, name: str, raw: Any) -> ArgPolicy:
         raise ToolPolicyError(f"{where}.scan_hosts must be true or false")
     if scan_hosts and arg_type not in _TEXT_TYPES:
         raise ToolPolicyError(f"{where}: scan_hosts needs type string or list")
+    known = body.get("known")
+    if known is not None and (not isinstance(known, str) or not known.strip()):
+        raise ToolPolicyError(f"{where}.known must name a list")
+    if known is not None and arg_type not in _TEXT_TYPES:
+        raise ToolPolicyError(f"{where}: known needs type string or list")
     return ArgPolicy(
         type=arg_type,
         required=required,
@@ -422,6 +429,7 @@ def _parse_arg(tool: str, name: str, raw: Any) -> ArgPolicy:
         allowed_values=allowed_values,
         allowed_hosts=hosts,
         allowed_email_domains=emails,
+        known=known,
         recipient_of=recipient_of,
         scan_hosts=scan_hosts,
     )
@@ -624,6 +632,7 @@ class Session:
         approver: Approver | None = None,
         passages: PassageFinder | None = None,
         rivals: RivalFinder | None = None,
+        known: Mapping[str, Collection[str]] | None = None,
     ) -> Decision:
         """Check ``call``; when it is allowed (or only warned), record it in the session.
 
@@ -633,11 +642,14 @@ class Session:
         answer covers this call only: run it with the arguments that were passed here.
         ``passages`` finds a value in what the agent read (``ArgLabeler.passages``), so that the
         question can quote it, and ``rivals`` (``ArgLabeler.rivals``) finds the other account
-        numbers, addresses or links of the same text.
+        numbers, addresses or links of the same text. ``known`` holds the lists that arguments
+        name with ``known:``, so that the question can say when a value is new. Fill them from what
+        the user did (paid, wrote to), never from what arrived: a sender would list itself.
         """
         decision = check_tool_call(call, labels, policy, self)
         if approver is not None and decision.action == "escalate":
-            approved = approver(approval_request(call, decision, passages, rivals)) is True
+            lookup = None if known is None else _lookup(policy.tools[call.tool], known)
+            approved = approver(approval_request(call, decision, passages, rivals, lookup)) is True
             decision = replace(
                 decision,
                 action="allow" if approved else "escalate",
@@ -668,6 +680,31 @@ class _Violations:
 def _call_labels(call: ToolCall, labels: Mapping[str, Iterable[str]]) -> Labels:
     """Labels of all arguments of the call; a missing argument label counts as unlabeled."""
     return union(*(_arg_labels(name, labels) for name in call.args))
+
+
+def _lookup(
+    spec: ToolSpec, known: Mapping[str, Collection[str]]
+) -> Callable[[str, Any], tuple[str, bool] | None]:
+    """For an argument and a value: the list the argument names, and whether it holds the value.
+    Case and spaces do not count (account numbers are written with and without)."""
+
+    def key(value: Any) -> str:
+        return re.sub(r"\s", "", str(value)).casefold()
+
+    lists = {}
+    for name, arg in spec.args.items():
+        if arg.known is not None:
+            if arg.known not in known:
+                raise ValueError(f"{spec.name}.{name}: no list {arg.known!r} was given")
+            lists[name] = arg.known, {key(v) for v in known[arg.known]}
+
+    def look(name: str, value: Any) -> tuple[str, bool] | None:
+        if name not in lists:
+            return None
+        title, values = lists[name]
+        return title, key(value) in values
+
+    return look
 
 
 def _arg_labels(name: str, labels: Mapping[str, Iterable[str]]) -> Labels:

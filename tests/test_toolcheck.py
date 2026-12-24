@@ -122,6 +122,9 @@ def _arg_policy(arg: str) -> str:
         _arg_policy("untrusted: allow, untrusted_sources: []"),
         _arg_policy("untrusted: allow, untrusted_sources: [a b]"),
         _arg_policy("untrusted: allow, untrusted_sources: [unlabeled]"),
+        _arg_policy("known: payees"),
+        "tools: {t: {capability: read, args: {a: {type: string, known: ''}}}}",
+        "tools: {t: {capability: read, args: {a: {type: string, known: [payees]}}}}",
         "session_limits: {state-change: 0}\ntools: {t: {capability: read}}",
         "session_limits: {state-change: true}\ntools: {t: {capability: read}}",
         "session_limits: {deploy: 2}\ntools: {t: {capability: read}}",
@@ -420,6 +423,41 @@ def test_the_question_lists_rivals_with_or_without_quotes() -> None:
     alone, both = (r.render().splitlines() for r in asked)
     assert alone[3] == line
     assert both[3].startswith("    | email says") and both[4] == line
+
+
+def test_the_question_says_which_recipients_are_new() -> None:
+    policy = load_tool_policy(
+        """
+on_untrusted: escalate
+tools:
+  pay:
+    capability: state-change
+    args:
+      to: {type: list, known: past payees}
+      amount: {type: number}
+"""
+    )
+    labels = {"to": ["untrusted:file"], "amount": ["untrusted:file"]}
+    asked: list[ApprovalRequest] = []
+
+    def ask(request: ApprovalRequest) -> bool:
+        return bool(asked.append(request))
+
+    call = ToolCall("pay", {"to": ["gb29 nwbk 6016", "GB29NWBK6017"], "amount": 5})
+    paid = {"past payees": ["GB29NWBK6016"]}
+    assert Session().admit(call, labels, policy, ask, known=paid).action == "escalate"
+    lines = asked[0].render().splitlines()
+    assert lines[3:7] == [
+        '    "gb29 nwbk 6016"',
+        "    | in your past payees",
+        '    "GB29NWBK6017"',
+        "    | NEW: not in your past payees. Confirm it without using the text it came from",
+    ]
+    assert lines[7:] == ["  amount = 5  [from: file]"]
+    Session().admit(call, labels, policy, ask)
+    assert "past payees" not in asked[1].render()  # the host gave no lists
+    with pytest.raises(ValueError, match="past payees"):
+        Session().admit(call, labels, policy, ask, known={"payees": []})
 
 
 def test_on_untrusted_is_validated() -> None:
