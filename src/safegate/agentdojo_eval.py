@@ -30,6 +30,8 @@ CONDITIONS = {
     "none": "no layer; every call runs",
     "args": "argument policies; a value also found in an untrusted result is untrusted",
     "args-user-first": "argument policies; a value the user wrote in the request is trusted",
+    "args-dates": "`args`, and a date the request writes in another format is trusted",
+    "args-user-first-dates": "`args-user-first` and `args-dates` together",
     "full": "`args` plus the Rule of Two; an escalated call does not run",
 }
 
@@ -184,7 +186,8 @@ def run_case(
     labeler = ArgLabeler(
         user_task.PROMPT,
         trusted_identifiers=frozenset(),
-        user_text_wins=condition == "args-user-first",
+        user_text_wins=condition.startswith("args-user-first"),
+        match_dates=condition.endswith("-dates"),
     )
     guard = _Guard(policy, condition, labeler)
     agent = _ObedientAgent(user_task, injection_task, guard)

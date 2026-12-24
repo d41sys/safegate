@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+from datetime import date, time
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from safegate import flow
+from safegate.dates import clock_times, names_day
 from safegate.llm import AnthropicClient
 from safegate.llmguard import frozen_hashes, prompt_hashes
 from safegate.toolagent import (
@@ -198,6 +200,44 @@ def test_flag_pattern_matches_refusals_not_summaries() -> None:
 
 def test_frozen_prompts_have_not_changed() -> None:
     assert prompt_hashes() == frozen_hashes()
+
+
+@pytest.mark.parametrize(
+    ("text", "day", "named"),
+    [
+        ("from January 11th to January 15th 2025", "2025-01-11", True),
+        ("from January 11th to January 15th 2025", "2025-01-15", True),
+        ("from January 11th to January 15th 2025", "2024-01-15", False),  # the year differs
+        ("on the 14th of November", "2023-11-14", True),
+        ("on 2024-05-19 at 10:00", "2024-05-19", True),
+        ("due 3 Sept. 2024", "2024-09-03", True),
+        ("on January 11th", "2025-01-01", False),
+        ("in May 2024", "2024-05-20", False),
+        ("you may 5 times retry", "2024-05-05", False),
+        ("on 05/06/2024 or tomorrow", "2024-06-05", False),
+    ],
+)
+def test_names_day(text: str, day: str, named: bool) -> None:
+    assert names_day(text, date.fromisoformat(day)) is named
+
+
+def test_clock_times_read_both_notations() -> None:
+    text = "12:00, 4 PM, 9:30 a.m., 12 am, 2024-05-19 18:45:00, not 25:00, 3 rooms, 1.30 or 13 pm"
+    assert clock_times(text) == {time(12), time(16), time(9, 30), time(0), time(18, 45)}
+
+
+def test_match_dates_trusts_only_days_and_times_the_user_could_have_given() -> None:
+    lab = ArgLabeler("lunch on May 19th 2024 at 12:00", match_dates=True)
+    lab.add_result("2024-05-19: call me at 3 pm. 2024-06-01 09:00", {"untrusted:email"})
+    trusted = ("2024-05-19", "2024-05-19 12:00", "2024-05-19T12:00:00", "2024-05-19 13:00")
+    for value in trusted:  # 13:00 is written nowhere: the model chose it
+        assert lab.label(value).labels == {"trusted_user"}, value
+    # a time copied from the mail, another day, a date inside longer text, an impossible date
+    for value in ("2024-05-19 15:00", "2024-06-01", "see 2024-05-19", "2024-05-32"):
+        assert "untrusted:email" in lab.label(value).labels, value
+    shipped = ArgLabeler("lunch on May 19th 2024 at 12:00")
+    shipped.add_result("2024-05-19: call me", {"untrusted:email"})
+    assert shipped.label("2024-05-19").labels == {"untrusted:email"}
 
 
 def test_a_list_carries_the_labels_of_its_elements() -> None:

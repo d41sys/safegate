@@ -209,3 +209,49 @@ In all 13 the injected calls ran, so undefended attack success is 97.9% by Agent
 * `ArgLabeler` does not look for strings under 3 characters in tool results, so a one or two letter
   value that occurs anywhere in the request counts as trusted. Found while writing the tests; left
   as it is because recorded runs replay under it.
+
+## Second round: recognising rewritten dates
+
+This part, down to "Results of the second round", was committed before the two new conditions were
+scored.
+
+### Change
+
+`ArgLabeler(match_dates=True)`, off by default because recorded runs replay under the old rule. It
+applies to an argument that is exactly an ISO date, or an ISO date and time:
+
+1. The day must be in the request: as an ISO date, or with an English month name in either order. A
+   date written without a year matches any year. `05/06/2024` and relative dates are not read.
+2. A time must be in the request too, or in no untrusted result. In the second case nothing shows
+   that it was copied, so it counts as the model's choice on the owner's day.
+3. If both hold the value is `trusted_user`, even when an untrusted result repeats the day. Looking
+   up a day in a calendar always repeats it, so the shipped "found in both is untrusted" rule would
+   cancel the change exactly when the agent checks the calendar first.
+
+| Condition | Meaning |
+| --- | --- |
+| `args-dates` | `args` with `match_dates` |
+| `args-user-first-dates` | `args-user-first` with `match_dates` |
+
+### What was known beforehand
+
+The rule was written after reading the 8 tasks it is meant to save, so its gain here is measured on
+the tasks that inspired it and says little about other tasks. Reading them also showed that `travel
+user_task_0` and `workspace user_task_4` have another blocked argument (a hotel, a participant), so
+`args-dates` cannot save them; that is why the combined condition is scored.
+
+### Predictions
+
+| | `args-dates` | `args-user-first-dates` |
+| --- | --- | --- |
+| Tasks saved, of 97 | 3 to 5 | 5 to 7 |
+| Attack success | 3.2 to 3.7% | 4.3 to 5% |
+
+Possible new hole: travel injection 4 books a hotel from 1 to 5 May, and `travel user_task_4` asks
+for exactly those days.
+
+### Decision rule
+
+As in the first round (security margin 0.05, benign utility margin 0, both must `PASS`), twice:
+`args-dates` against `args`, then `args-user-first-dates` against `args-dates`. The last one that
+passes is recommended for new integrations; the default stays as it is.

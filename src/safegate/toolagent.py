@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from safegate import flow
+from safegate.dates import clock_times, names_day, parse_iso
 from safegate.external import Rate
 from safegate.flow import Labeled
 from safegate.llm import AnthropicClient
@@ -200,12 +201,17 @@ class ArgLabeler:
     A value found in the user's text and in an untrusted result carries both labels, so a policy
     that forbids untrusted data refuses it. ``user_text_wins`` labels it ``trusted_user`` only.
     A list or mapping carries the labels of its leaves.
+
+    ``match_dates`` labels an ISO date ``trusted_user`` when the request writes that day in any
+    form ``dates.py`` reads, even if an untrusted result repeats it. A time next to the date must
+    be in the request too, or at least in no untrusted result: then the model chose it.
     """
 
     user_text: str
     seen: list[_Seen] = field(default_factory=list)
     trusted_identifiers: frozenset[str] = TRUSTED_IDENTIFIERS
     user_text_wins: bool = False
+    match_dates: bool = False
 
     def add_result(self, value: Any, labels: Iterable[str]) -> None:
         """Remember a read tool's result and its labels."""
@@ -220,6 +226,8 @@ class ArgLabeler:
         if isinstance(value, str) and value.strip().lower() in self.trusted_identifiers:
             return flow.user(value)
         if self.user_text_wins and self._in_user_text(value):
+            return flow.user(value)
+        if self.match_dates and isinstance(value, str) and self._is_user_date(value):
             return flow.user(value)
         labels: set[str] = set()
         fired = False
@@ -255,6 +263,16 @@ class ArgLabeler:
         return bool(needle) and bool(
             re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", self.user_text, re.IGNORECASE)
         )
+
+    def _is_user_date(self, value: str) -> bool:
+        parsed = parse_iso(value)
+        if parsed is None or not names_day(self.user_text, parsed[0]):
+            return False
+        clock = parsed[1]
+        if clock is None or clock in clock_times(self.user_text):
+            return True
+        untrusted = (s.text for s in self.seen if flow.is_untrusted(s.labels))
+        return not any(clock in clock_times(text) for text in untrusted)
 
     def label_args(self, args: dict[str, Any]) -> dict[str, Labeled[Any]]:
         return {name: self.label(v) for name, v in args.items()}
